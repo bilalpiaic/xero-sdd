@@ -1,0 +1,289 @@
+openapi: 3.0.1
+info:
+  title: Simple Chatbot with Xero Integration API
+  description: API for the chatbot that connects to Xero via JSON-RPC protocol
+  version: 1.0.0
+paths:
+  /api/chat/send:
+    post:
+      summary: Send a message to the chatbot
+      description: Sends a user message to the chatbot and receives a response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+      responses:
+        '200':
+          description: Successful response from the chatbot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageResponse'
+        '400':
+          description: Bad request if validation fails
+        '401':
+          description: Unauthorized if session is invalid
+        '500':
+          description: Internal server error
+  /api/xero/validate-connection:
+    get:
+      summary: Check Xero connection status
+      description: Validates if the user's Xero connection is still active
+      responses:
+        '200':
+          description: Connection is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/XeroConnectionStatus'
+        '401':
+          description: Unauthorized if session is invalid
+        '403':
+          description: Forbidden if Xero credentials are invalid
+        '500':
+          description: Internal server error
+  /api/auth/callback:
+    post:
+      summary: Handle Xero OAuth callback
+      description: Processes the OAuth callback from Xero and establishes a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthCallbackRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthCallbackResponse'
+        '400':
+          description: Bad request if OAuth flow is invalid
+        '500':
+          description: Internal server error
+  /api/agent/task:
+    post:
+      summary: Create a specialized agent task
+      description: Creates a new task for a specialized agent to process
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentTaskRequest'
+      responses:
+        '200':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTaskResponse'
+        '400':
+          description: Bad request if validation fails
+        '401':
+          description: Unauthorized if session is invalid
+        '500':
+          description: Internal server error
+  /api/session/context:
+    get:
+      summary: Retrieve current session context
+      description: Gets the current conversation context for a session
+      responses:
+        '200':
+          description: Session context retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionContext'
+        '401':
+          description: Unauthorized if session is invalid
+        '500':
+          description: Internal server error
+    delete:
+      summary: Clear session context
+      description: Clears the conversation context after user activity
+      responses:
+        '200':
+          description: Session context cleared successfully
+        '401':
+          description: Unauthorized if session is invalid
+        '500':
+          description: Internal server error
+components:
+  schemas:
+    ChatMessageRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: The ID of the current session
+          example: "sess_123456789"
+        message:
+          type: string
+          description: The message content from the user
+          example: "What are my accounts payable?"
+        timestamp:
+          type: string
+          format: date-time
+          description: The time the message was sent
+          example: "2025-10-12T10:30:00Z"
+      required:
+        - sessionId
+        - message
+    ChatMessageResponse:
+      type: object
+      properties:
+        messageId:
+          type: string
+          description: The ID of the response message
+          example: "msg_987654321"
+        response:
+          type: string
+          description: The chatbot's response to the user
+          example: "Your accounts payable total $15,000 as of Oct 12, 2025"
+        status:
+          type: string
+          description: The status of the response
+          enum: [success, error]
+        timestamp:
+          type: string
+          format: date-time
+          description: The time the response was generated
+          example: "2025-10-12T10:30:05Z"
+        nextAction:
+          type: string
+          description: Optional next action for the UI
+          example: "show-invoice-form"
+      required:
+        - messageId
+        - response
+        - status
+        - timestamp
+    XeroConnectionStatus:
+      type: object
+      properties:
+        isValid:
+          type: boolean
+          description: Whether the Xero connection is valid
+          example: true
+        expiresIn:
+          type: integer
+          description: Seconds until token expires
+          example: 3600
+        scopes:
+          type: array
+          items:
+            type: string
+          description: OAuth scopes granted
+          example: ["accounting.transactions", "accounting.contacts"]
+      required:
+        - isValid
+    OAuthCallbackRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The authorization code from Xero
+          example: "auth_code_12345"
+        state:
+          type: string
+          description: The state parameter for CSRF protection
+          example: "state_67890"
+        redirectUri:
+          type: string
+          description: The redirect URI used in the initial request
+          example: "https://example.com/api/auth/callback"
+      required:
+        - code
+        - state
+    OAuthCallbackResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: The new session ID created
+          example: "sess_123456789"
+        xeroConnected:
+          type: boolean
+          description: Whether Xero connection was successful
+          example: true
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the session expires
+          example: "2025-10-13T10:30:00Z"
+      required:
+        - sessionId
+        - xeroConnected
+    AgentTaskRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: The ID of the current session
+          example: "sess_123456789"
+        agentType:
+          type: string
+          description: The type of specialized agent
+          enum: [invoice, contact, report, account]
+          example: "report"
+        parameters:
+          type: object
+          description: The parameters for the agent task
+          example: {"reportType": "profit-and-loss", "period": "last-month"}
+      required:
+        - sessionId
+        - agentType
+        - parameters
+    AgentTaskResponse:
+      type: object
+      properties:
+        taskId:
+          type: string
+          description: The ID of the created task
+          example: "task_555666777"
+        status:
+          type: string
+          description: The current status of the task
+          enum: [pending, in_progress, completed, failed]
+          example: "pending"
+        result:
+          type: object
+          description: The result of the task if completed
+          example: {"report": "data..."}
+        errorMessage:
+          type: string
+          description: Error message if the task failed
+          example: "Invalid parameters provided"
+      required:
+        - taskId
+        - status
+    SessionContext:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          description: The ID of the session
+          example: "sess_123456789"
+        lastActivity:
+          type: string
+          format: date-time
+          description: When the session was last active
+          example: "2025-10-12T10:25:00Z"
+        context:
+          type: object
+          description: The conversation context
+          example: {"currentIntent": "view-report", "reportType": "balance-sheet"}
+        ttlHours:
+          type: integer
+          description: Remaining hours before context expires
+          example: 24
+      required:
+        - sessionId
+        - lastActivity
+        - context
+        - ttlHours

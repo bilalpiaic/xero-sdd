@@ -47,7 +47,7 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 - [X] T007 Create base database models following data-model.md specifications
 
 ### Security & Authentication Framework
-- [ ] T008 [P] Implement OAuth 2.0 with PKCE flow for Xero integration in backend
+- [X] T008 [P] Implement OAuth 2.0 with PKCE flow for Xero integration in backend
 - [ ] T009 [P] Implement JWT-based session management in backend
 - [ ] T010 [P] Implement data encryption at rest and in transit (FR-016)
 

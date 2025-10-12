@@ -48,14 +48,14 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 ### Security & Authentication Framework
 - [X] T008 [P] Implement OAuth 2.0 with PKCE flow for Xero integration in backend
-- [ ] T009 [P] Implement JWT-based session management in backend
-- [ ] T010 [P] Implement data encryption at rest and in transit (FR-016)
+- [X] T009 [P] Implement JWT-based session management in backend
+- [X] T010 [P] Implement data encryption at rest and in transit (FR-016)
 
 ### Core Services & Libraries
-- [ ] T011 [P] Install and configure jsonrpcserver/jsonrpcclient libraries for JSON-RPC communication
-- [ ] T011a [P] Implement JSON-RPC 2.0 specification validation middleware
-- [ ] T011b Create test suite for JSON-RPC compliance validation
-- [ ] T012 [P] Install and configure Xero Python SDK
+- [X] T011 [P] Install and configure jsonrpcserver/jsonrpcclient libraries for JSON-RPC communication
+- [X] T011a [P] Implement JSON-RPC 2.0 specification validation middleware
+- [X] T011b Create test suite for JSON-RPC compliance validation
+- [X] T012 [P] Install and configure Xero Python SDK
 - [ ] T013 [P] Install and configure OpenAI SDK and LangGraph for multi-agent system
 - [ ] T014 [P] Setup structured logging and metrics collection infrastructure
 - [ ] T015 Configure error handling and circuit breaker pattern for Xero API calls

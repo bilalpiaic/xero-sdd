@@ -28,10 +28,10 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 **Purpose**: Project initialization and basic structure
 
-- [ ] T001 Create project structure with backend/ and frontend/ directories
-- [ ] T002 [P] Initialize Python project with FastAPI dependencies in backend/
-- [ ] T003 [P] Initialize NextJS project with TypeScript in frontend/
-- [ ] T004 [P] Configure linting and formatting tools (backend and frontend)
+- [X] T001 Create project structure with backend/ and frontend/ directories
+- [X] T002 [P] Initialize Python project with FastAPI dependencies in backend/
+- [X] T003 [P] Initialize NextJS project with TypeScript in frontend/
+- [X] T004 [P] Configure linting and formatting tools (backend and frontend)
 
 ---
 
@@ -42,9 +42,9 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
 ### Database & Session Management Setup
-- [ ] T005 Setup Redis for session management with 24-hour TTL configuration
-- [ ] T006 Setup PostgreSQL with encrypted data storage for persistent data
-- [ ] T007 Create base database models following data-model.md specifications
+- [X] T005 Setup Redis for session management with 24-hour TTL configuration
+- [X] T006 Setup PostgreSQL with encrypted data storage for persistent data
+- [X] T007 Create base database models following data-model.md specifications
 
 ### Security & Authentication Framework
 - [ ] T008 [P] Implement OAuth 2.0 with PKCE flow for Xero integration in backend

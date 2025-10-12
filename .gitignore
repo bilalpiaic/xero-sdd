@@ -1,0 +1,130 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+*.egg-info/
+.npm
+.yarn
+
+# Environment variables
+.env*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Build outputs
+build/
+.next/
+out/
+target/
+.svelte-kit/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+*.lcov
+.pytest_cache/
+.hypothesis/
+
+# Secrets
+secrets/
+*.key
+*.pem
+
+# Database
+*.db
+*.db-journal
+
+# Next.js
+.next
+out/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+.tox
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git/refs/heads/dev
+.git/refs/heads/feature
+.pytest_cache
+.hypothesis
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Production
+logs/
+
+# Debug
+debug.log
+*.trace
+
+# System
+mtimes
+
+# SASS
+.sass-cache/
+
+# Editor
+*~
+*.tmp
+*.bak
+*.save
+
+# Docker
+.dockerignore
+!Dockerfile
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Kubernetes
+*.kubeconfig
+
+# Coverage
+*.lcov

@@ -12,6 +12,8 @@
 - Q: How should the system handle JSON-RPC errors? → A: Always fail gracefully with user-friendly messages
 - Q: What should be the retry strategy for JSON-RPC authentication failures? → A: Retry with exponential backoff up to 3 times, then fail with user notification
 - Q: How should the system classify and handle Xero financial data for security purposes? → A: All Xero financial data is highly sensitive and requires encryption at rest and in transit
+- Q: What should be the timeout value for JSON-RPC requests? → A: 30 seconds
+- Q: How long should the system store conversation context before clearing? → A: Store context for 24 hours of inactivity before clearing
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -102,6 +104,8 @@ As a business user, I want the system to validate all data exchanges through JSO
 - **FR-014**: System MUST always fail gracefully with user-friendly messages when JSON-RPC communication fails
 - **FR-015**: System MUST retry JSON-RPC authentication with exponential backoff up to 3 times before failing with user notification
 - **FR-016**: System MUST encrypt all Xero financial data both at rest and in transit
+- **FR-017**: System MUST implement a 30-second timeout for all JSON-RPC requests
+- **FR-018**: System MUST clear conversation context after 24 hours of inactivity
 
 ### Key Entities *(include if feature involves data)*
 

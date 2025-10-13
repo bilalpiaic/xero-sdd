@@ -130,7 +130,7 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 ### Tests for User Story 2 (TDD approach) ⚠️
 
-- [ ] T042 [P] [US2] Contract test for multi-agent endpoint in backend/tests/contract/test_agents.py
+- [X] T042 [P] [US2] Contract test for multi-agent endpoint in backend/tests/contract/test_agents.py
 - [ ] T043 [P] [US2] Integration test for multi-agent task completion in backend/tests/integration/test_agents.py
 
 ### Implementation for User Story 2

@@ -82,41 +82,41 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T019 [P] [US1] Contract test for chat endpoint in backend/tests/contract/test_chat.py
-- [ ] T020 [P] [US1] Integration test for simple accounting queries in backend/tests/integration/test_xero_queries.py
-- [ ] T021 [P] [US1] Unit test for JSON-RPC request handling in backend/tests/unit/test_jsonrpc.py
+- [X] T019 [P] [US1] Contract test for chat endpoint in backend/tests/contract/test_chat.py
+- [X] T020 [P] [US1] Integration test for simple accounting queries in backend/tests/integration/test_xero_queries.py
+- [X] T021 [P] [US1] Unit test for JSON-RPC request handling in backend/tests/unit/test_jsonrpc.py
 
 ### Implementation for User Story 1
 
 #### Backend Models
-- [ ] T022 [P] [US1] Create UserSession model in backend/src/models/user_session.py (from data-model.md)
-- [ ] T023 [P] [US1] Create ChatMessage model in backend/src/models/chat_message.py (from data-model.md)
-- [ ] T024 [P] [US1] Create JSONRPCRequest model in backend/src/models/jsonrpc_request.py (from data-model.md)
-- [ ] T025 [P] [US1] Create JSONRPCResponse model in backend/src/models/jsonrpc_response.py (from data-model.md)
-- [ ] T026 [P] [US1] Create XeroData model in backend/src/models/xero_data.py (from data-model.md)
+- [X] T022 [P] [US1] Create UserSession model in backend/src/models/user_session.py (from data-model.md)
+- [X] T023 [P] [US1] Create ChatMessage model in backend/src/models/chat_message.py (from data-model.md)
+- [X] T024 [P] [US1] Create JSONRPCRequest model in backend/src/models/jsonrpc_request.py (from data-model.md)
+- [X] T025 [P] [US1] Create JSONRPCResponse model in backend/src/models/jsonrpc_response.py (from data-model.md)
+- [X] T026 [P] [US1] Create XeroData model in backend/src/models/xero_data.py (from data-model.md)
 
 #### Backend Services
-- [ ] T027 [US1] Implement JSON-RPC handler service in backend/src/services/jsonrpc_handler.py (FR-001)
-- [ ] T028 [P] [US1] Implement Xero integration service in backend/src/services/xero_integration.py (FR-002, FR-012)
-- [ ] T029 [P] [US1] Implement authentication service in backend/src/services/authentication.py (FR-002)
-- [ ] T030 [P] [US1] Implement data validation service in backend/src/services/data_validator.py (FR-011)
-- [ ] T031 [P] [US1] Implement NLP processor service in backend/src/services/nlp_processor.py (FR-003)
+- [X] T027 [US1] Implement JSON-RPC handler service in backend/src/services/jsonrpc_handler.py (FR-001)
+- [X] T028 [P] [US1] Implement Xero integration service in backend/src/services/xero_integration.py (FR-002, FR-012)
+- [X] T029 [P] [US1] Implement authentication service in backend/src/services/authentication.py (FR-002)
+- [X] T030 [P] [US1] Implement data validation service in backend/src/services/data_validator.py (FR-011)
+- [X] T031 [P] [US1] Implement NLP processor service in backend/src/services/nlp_processor.py (FR-003)
 
 #### Backend API Endpoints
-- [ ] T032 [US1] Implement chat endpoint in backend/src/api/endpoints/chat.py (handles accounting queries)
-- [ ] T033 [US1] Implement Xero authentication endpoint in backend/src/api/endpoints/auth.py (FR-002)
-- [ ] T034 [US1] Implement session management endpoint in backend/src/api/endpoints/chat.py (FR-009)
+- [X] T032 [US1] Implement chat endpoint in backend/src/api/endpoints/chat.py (handles accounting queries)
+- [X] T033 [US1] Implement Xero authentication endpoint in backend/src/api/endpoints/auth.py (FR-002)
+- [X] T034 [US1] Implement session management endpoint in backend/src/api/endpoints/chat.py (FR-009)
 
 #### Frontend Components
-- [ ] T035 [P] [US1] Create ChatInterface component in frontend/src/components/ChatInterface.tsx
-- [ ] T036 [P] [US1] Create MessageBubble component in frontend/src/components/MessageBubble.tsx
-- [ ] T037 [US1] Create chat page in frontend/src/pages/chat.tsx (with simple accounting query interface)
-- [ ] T038 [P] [US1] Create API client service in frontend/src/services/apiClient.ts
+- [X] T035 [P] [US1] Create ChatInterface component in frontend/src/components/ChatInterface.tsx
+- [X] T036 [P] [US1] Create MessageBubble component in frontend/src/components/MessageBubble.tsx
+- [X] T037 [US1] Create chat page in frontend/src/pages/chat.tsx (with simple accounting query interface)
+- [X] T038 [P] [US1] Create API client service in frontend/src/services/apiClient.ts
 
 #### Integration & Error Handling
-- [ ] T039 [US1] Add JSON-RPC error handling with user-friendly messages (FR-013, FR-014)
-- [ ] T040 [US1] Implement 30-second timeout for JSON-RPC requests (FR-017)
-- [ ] T041 [US1] Add conversation context maintenance (FR-009)
+- [X] T039 [US1] Add JSON-RPC error handling with user-friendly messages (FR-013, FR-014)
+- [X] T040 [US1] Implement 30-second timeout for JSON-RPC requests (FR-017)
+- [X] T041 [US1] Add conversation context maintenance (FR-009)
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 

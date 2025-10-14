@@ -8,7 +8,8 @@ from typing import Dict, Any, Optional
 from ..config.settings import settings
 from .authentication import AuthenticationService
 from .jsonrpc_handler import jsonrpc_handler
-from .data_validator import APIException
+from .data_validator import APIException, DataValidator
+from .circuit_breaker import xero_circuit_breaker
 from fastapi import status
 import httpx
 
@@ -37,6 +38,7 @@ class XeroIntegrationService:
                 detail=f"Failed to refresh Xero access token: {str(e)}"
             )
     
+    @xero_circuit_breaker
     async def make_xero_api_call(
         self, 
         endpoint: str, 
@@ -144,21 +146,56 @@ class XeroIntegrationService:
             method="GET"
         )
     
+    # Cache validation results for 30 seconds to reduce API calls
+    _validation_cache = {}
+    
     async def validate_xero_connection(self, access_token: str) -> bool:
         """
-        Validate if the Xero connection is still active
+        Validate if the Xero connection is still active with caching for performance
         """
+        import time
+        
+        # Check cache first
+        cache_key = f"validation_{access_token}"
+        current_time = time.time()
+        
+        if cache_key in self._validation_cache:
+            cached_result, cached_time = self._validation_cache[cache_key]
+            # Cache for 30 seconds
+            if current_time - cached_time < 30:
+                return cached_result
+        
         try:
             # Try to get basic organization info to validate connection
             await self.get_organization_info(access_token)
-            return True
+            result = True
         except:
-            return False
+            result = False
+        
+        # Cache the result
+        self._validation_cache[cache_key] = (result, current_time)
+        
+        return result
     
     async def create_invoice(self, access_token: str, invoice_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Create an invoice in Xero
         """
+        # Validate the invoice data before sending to Xero
+        xero_data = {
+            'xero_id': invoice_data.get('InvoiceID', ''),
+            'data_type': 'invoice',
+            'raw_data': invoice_data
+        }
+        
+        # Basic validation that doesn't require a specific ID
+        if not xero_data['raw_data']:
+            raise APIException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                error_code="INVALID_INVOICE_DATA",
+                detail="Invoice data cannot be empty"
+            )
+        
         return await self.make_xero_api_call(
             endpoint="api.xro/2.0/Invoices",
             access_token=access_token,

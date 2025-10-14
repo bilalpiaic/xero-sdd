@@ -4,6 +4,7 @@ Authentication service implementing OAuth 2.0 with PKCE for Xero integration
 import secrets
 import hashlib
 import base64
+import time
 from datetime import datetime, timedelta
 from typing import Optional
 import httpx
@@ -14,6 +15,7 @@ from passlib.context import CryptContext
 # Import settings and Redis service
 from ..config.settings import settings
 from .redis_service import redis_service
+from .rate_limiter import rate_limiter
 
 # JWT Configuration
 SECRET_KEY = settings.jwt_secret
@@ -30,6 +32,9 @@ XERO_API_BASE_URL = "https://api.xero.com"
 
 # Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Track authentication attempts to prevent brute force attacks
+_auth_attempts = {}
 
 class AuthenticationService:
     """
@@ -98,6 +103,13 @@ class AuthenticationService:
             "redirect_uri": XERO_REDIRECT_URI,
             "code_verifier": code_verifier
         }
+        
+        # Check rate limit for this operation
+        if not AuthenticationService.check_rate_limit(f"token_exchange_{code_verifier}"):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many token exchange attempts. Please try again later."
+            )
         
         async with httpx.AsyncClient() as client:
             response = await client.post(XERO_TOKEN_URL, data=data)

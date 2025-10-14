@@ -80,6 +80,13 @@ class ApiClient {
     });
   }
 
+  // Additional methods for agent coordination
+  async getAgentTaskStatus(taskId: string): Promise<AxiosResponse> {
+    // Note: In a real implementation, you would have an endpoint to get task status
+    // For now, this is a placeholder
+    return this.client.get(`/api/agent/task/${taskId}/status`);
+  }
+
   // Session context methods
   async getSessionContext(): Promise<AxiosResponse> {
     return this.client.get('/api/session/context');

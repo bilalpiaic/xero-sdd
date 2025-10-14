@@ -1,13 +1,14 @@
 """
 Chat API endpoints
 """
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from typing import Dict, Any
 from pydantic import BaseModel, Field
 import uuid
 from ...services.chat_service import chat_service
 from ...services.nlp_processor import nlp_processor
 from ...services.data_validator import APIException
+from ...services.rate_limiter import rate_limiter
 from ...config.settings import settings
 from ...services.redis_service import redis_service
 from fastapi import status
@@ -37,10 +38,16 @@ class ChatMessageResponse(BaseModel):
 
 
 @router.post("/chat/send", response_model=ChatMessageResponse)
-async def send_chat_message(request: ChatMessageRequest):
+async def send_chat_message(request: ChatMessageRequest, http_request: Request):
     """
-    Send a message to the chatbot and receive a response
+    Send a message to the chatbot and receive a response with rate limiting
     """
+    # Get client IP for rate limiting
+    client_ip = http_request.client.host if http_request.client else "unknown"
+    
+    # Enforce rate limiting (10 requests per minute per client)
+    rate_limiter.enforce_rate_limit(client_ip, window_minutes=1, max_requests=10)
+    
     try:
         # Validate the session
         session_data = chat_service.get_session(request.sessionId)
@@ -232,10 +239,16 @@ class AgentTaskResponse(BaseModel):
 
 
 @router.post("/agent/task", response_model=AgentTaskResponse)
-async def create_agent_task(request: AgentTaskRequest):
+async def create_agent_task(request: AgentTaskRequest, http_request: Request):
     """
-    Creates a new task for a specialized agent to process
+    Creates a new task for a specialized agent to process with rate limiting
     """
+    # Get client IP for rate limiting
+    client_ip = http_request.client.host if http_request.client else "unknown"
+    
+    # Enforce stricter rate limiting for agent tasks (5 requests per minute per client)
+    rate_limiter.enforce_rate_limit(client_ip, window_minutes=1, max_requests=5)
+    
     try:
         # Validate the session
         session_data = chat_service.get_session(request.sessionId)

@@ -5,7 +5,7 @@ from typing import Dict, Any, List, Optional
 from ..config.settings import settings
 import openai
 from .xero_integration import xero_service
-from .data_validator import APIException
+from .data_validator import APIException, DataValidator
 from fastapi import status
 
 
@@ -77,6 +77,35 @@ class NLPProcessor:
         Process a user query through the appropriate agent
         """
         try:
+            # Validate inputs
+            if not user_query or not isinstance(user_query, str) or len(user_query.strip()) == 0:
+                raise APIException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    error_code="INVALID_USER_QUERY",
+                    detail="User query must be a non-empty string"
+                )
+            
+            if not session_id or not isinstance(session_id, str):
+                raise APIException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    error_code="INVALID_SESSION_ID",
+                    detail="Session ID must be a valid string"
+                )
+            
+            if not user_id or not isinstance(user_id, str):
+                raise APIException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    error_code="INVALID_USER_ID",
+                    detail="User ID must be a valid string"
+                )
+            
+            if not xero_access_token or not isinstance(xero_access_token, str):
+                raise APIException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    error_code="INVALID_XERO_TOKEN",
+                    detail="Xero access token must be a valid string"
+                )
+            
             # Route the query to the appropriate agent
             agent_type = self._route_agent(user_query)
             
@@ -106,6 +135,9 @@ class NLPProcessor:
                 "session_id": session_id
             }
             
+        except APIException:
+            # Re-raise API exceptions as they are already properly formatted
+            raise
         except Exception as e:
             raise APIException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

@@ -6,7 +6,7 @@ from ..services.agents.invoice_agent import invoice_agent
 from ..services.agents.contact_agent import contact_agent
 from ..services.agents.report_agent import report_agent
 from ..services.agents.account_agent import account_agent
-from ..services.data_validator import APIException
+from ..services.data_validator import APIException, DataValidator
 from fastapi import status
 
 
@@ -27,6 +27,15 @@ class AgentCoordinator:
         """
         Route a task to the appropriate specialized agent
         """
+        # Validate the agent task before routing
+        task_data = {
+            "session_id": "temp_session",  # In a real scenario, this would be passed
+            "agent_type": agent_type,
+            "task_parameters": task_parameters
+        }
+        
+        DataValidator.validate_agent_task(task_data)
+        
         if agent_type not in self.agents:
             return {
                 "success": False,

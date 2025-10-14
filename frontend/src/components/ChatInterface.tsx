@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import MessageBubble from './MessageBubble';
+import TaskProgress from './TaskProgress';
 import { apiClient } from '../../services/apiClient';
 
 interface Message {
@@ -11,6 +12,13 @@ interface Message {
   content: string;
   sender: 'user' | 'bot';
   timestamp: Date;
+}
+
+interface TaskStatus {
+  taskId: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  result?: any;
+  errorMessage?: string;
 }
 
 interface ChatInterfaceProps {
@@ -24,6 +32,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
   const [sessionId, setSessionId] = useState<string | undefined>(propSessionId);
   const [xeroConnected, setXeroConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeTask, setActiveTask] = useState<TaskStatus | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // On component mount, validate Xero connection if we have a session
@@ -48,6 +57,53 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Poll for task status if there's an active task
+  useEffect(() => {
+    let pollInterval: NodeJS.Timeout | null = null;
+
+    if (activeTask && (activeTask.status === 'pending' || activeTask.status === 'in_progress')) {
+      pollInterval = setInterval(async () => {
+        try {
+          // For now, we'll just check if the task has completed based on our local state
+          // In a real implementation, we would poll the backend for the task status
+          if (activeTask.status === 'completed' || activeTask.status === 'failed') {
+            // Task is complete, clear the interval
+            if (pollInterval) clearInterval(pollInterval);
+            
+            // Add a message about the task completion
+            if (activeTask.status === 'completed') {
+              const taskResultMessage: Message = {
+                id: `task_result_${Date.now()}`,
+                content: `Task completed: ${activeTask.result?.message || 'Operation finished successfully'}`,
+                sender: 'bot',
+                timestamp: new Date(),
+              };
+              setMessages(prev => [...prev, taskResultMessage]);
+            } else if (activeTask.status === 'failed') {
+              const taskErrorMessage: Message = {
+                id: `task_error_${Date.now()}`,
+                content: `Task failed: ${activeTask.errorMessage || 'Operation failed'}`,
+                sender: 'bot',
+                timestamp: new Date(),
+              };
+              setMessages(prev => [...prev, taskErrorMessage]);
+            }
+            
+            setActiveTask(null);
+          }
+        } catch (err) {
+          console.error('Error polling task status:', err);
+          if (pollInterval) clearInterval(pollInterval);
+          setActiveTask(null);
+        }
+      }, 2000); // Poll every 2 seconds
+    }
+
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [activeTask]);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
@@ -75,18 +131,48 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
         setSessionId(currentSessionId);
       }
 
-      // Send the message to the backend
-      const response = await apiClient.sendMessage(currentSessionId, inputValue);
+      // Check if the message is requesting a complex task that requires agent coordination
+      const isComplexTask = checkIfComplexTask(inputValue);
 
-      // Add bot response to the chat
-      const botMessage: Message = {
-        id: response.data.messageId,
-        content: response.data.response,
-        sender: 'bot',
-        timestamp: new Date(response.data.timestamp),
-      };
+      if (isComplexTask) {
+        // Handle agent task request
+        const agentTaskResponse = await apiClient.createAgentTask(
+          currentSessionId,
+          determineAgentType(inputValue),
+          { task: inputValue, type: determineTaskType(inputValue) }
+        );
 
-      setMessages(prev => [...prev, botMessage]);
+        // Update active task state
+        setActiveTask({
+          taskId: agentTaskResponse.data.taskId,
+          status: agentTaskResponse.data.status as 'pending' | 'in_progress' | 'completed' | 'failed',
+          result: agentTaskResponse.data.result,
+          errorMessage: agentTaskResponse.data.errorMessage
+        });
+
+        // Add a message about the agent task
+        const taskMessage: Message = {
+          id: `task_${Date.now()}`,
+          content: `Starting agent task: ${inputValue}`,
+          sender: 'bot',
+          timestamp: new Date(),
+        };
+
+        setMessages(prev => [...prev, taskMessage]);
+      } else {
+        // Handle regular chat message
+        const response = await apiClient.sendMessage(currentSessionId, inputValue);
+
+        // Add bot response to the chat
+        const botMessage: Message = {
+          id: response.data.messageId,
+          content: response.data.response,
+          sender: 'bot',
+          timestamp: new Date(response.data.timestamp),
+        };
+
+        setMessages(prev => [...prev, botMessage]);
+      }
     } catch (err) {
       console.error('Error sending message:', err);
       setError('Error sending message. Please try again.');
@@ -103,6 +189,44 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Helper function to determine if a request is a complex task
+  const checkIfComplexTask = (input: string): boolean => {
+    const complexKeywords = [
+      'generate report', 'monthly report', 'profit and loss', 
+      'balance sheet', 'cash flow', 'financial report', 'complex task'
+    ];
+    
+    return complexKeywords.some(keyword => 
+      input.toLowerCase().includes(keyword.toLowerCase())
+    );
+  };
+
+  // Helper function to determine the appropriate agent type
+  const determineAgentType = (input: string): string => {
+    input = input.toLowerCase();
+    
+    if (input.includes('invoice') || input.includes('bill')) return 'invoice';
+    if (input.includes('contact') || input.includes('customer') || input.includes('supplier')) return 'contact';
+    if (input.includes('report') || input.includes('financial') || input.includes('statement')) return 'report';
+    if (input.includes('account') || input.includes('balance')) return 'account';
+    
+    // Default to report agent for financial queries
+    return 'report';
+  };
+
+  // Helper function to determine the task type
+  const determineTaskType = (input: string): string => {
+    input = input.toLowerCase();
+    
+    if (input.includes('profit') && input.includes('loss')) return 'profit_and_loss';
+    if (input.includes('balance') && input.includes('sheet')) return 'balance_sheet';
+    if (input.includes('cash') && input.includes('flow')) return 'cash_flow';
+    if (input.includes('create') && input.includes('invoice')) return 'create_invoice';
+    if (input.includes('add') && input.includes('contact')) return 'create_contact';
+    
+    return 'general';
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -142,6 +266,16 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
               />
             </motion.div>
           ))}
+          
+          {activeTask && (
+            <TaskProgress 
+              status={activeTask.status} 
+              message={`Processing: ${activeTask.status === 'in_progress' ? 'Working on your request...' : 
+                       activeTask.status === 'completed' ? 'Task completed' : 
+                       'Task failed'}`}
+              progress={activeTask.status === 'in_progress' ? 50 : undefined}
+            />
+          )}
         </AnimatePresence>
         
         {isLoading && (

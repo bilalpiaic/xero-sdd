@@ -1,263 +1,183 @@
-from typing import Dict, Any, Union, List
+"""
+Error handling and logging infrastructure for the Xero Chatbot application
+"""
+import logging
+from typing import Any, Dict, Optional
+from fastapi import HTTPException, status
+from pydantic import BaseModel, ValidationError
 from datetime import datetime
-from jsonschema import validate, ValidationError
-import re
+import traceback
+import json
 
 
-class DataValidationService:
+class ErrorDetails(BaseModel):
+    """Model for error details"""
+    error_code: str
+    message: str
+    timestamp: datetime = datetime.utcnow()
+    details: Optional[Dict[str, Any]] = None
+
+
+class APIException(HTTPException):
+    """Custom API exception with detailed error information"""
+    
+    def __init__(
+        self, 
+        status_code: int, 
+        error_code: str, 
+        detail: str, 
+        headers: Optional[Dict[str, Any]] = None
+    ):
+        error_details = ErrorDetails(
+            error_code=error_code,
+            message=detail
+        )
+        super().__init__(status_code=status_code, detail=error_details.model_dump())
+        self.headers = headers
+
+
+class DataValidator:
     """
-    Service for validating all data exchanges via JSON-RPC against predefined schemas
-    Implements FR-011: System MUST validate all data exchanged via JSON-RPC against predefined schemas
+    Service class for validating data according to predefined schemas
     """
     
-    # Predefined schemas for different data types
-    SCHEMAS = {
-        "jsonrpc_request": {
-            "type": "object",
-            "properties": {
-                "jsonrpc": {"type": "string", "pattern": "^2\\.0$"},
-                "method": {"type": "string"},
-                "params": {"type": ["object", "array", "null"]},
-                "id": {"type": ["string", "number", "null"]}
-            },
-            "required": ["jsonrpc", "method"],
-            "additionalProperties": True
-        },
-        "jsonrpc_response": {
-            "type": "object",
-            "properties": {
-                "jsonrpc": {"type": "string", "pattern": "^2\\.0$"},
-                "result": {"type": "object"},
-                "error": {
-                    "type": "object",
-                    "properties": {
-                        "code": {"type": "number"},
-                        "message": {"type": "string"}
-                    },
-                    "required": ["code", "message"]
-                },
-                "id": {"type": ["string", "number", "null"]}
-            },
-            "required": ["jsonrpc", "id"],
-            "anyOf": [
-                {"required": ["result"]},
-                {"required": ["error"]}
-            ],
-            "additionalProperties": True
-        },
-        "chat_message": {
-            "type": "object",
-            "properties": {
-                "session_id": {"type": "string", "minLength": 1},
-                "message": {"type": "string", "minLength": 1, "maxLength": 1000},
-                "timestamp": {"type": "string", "format": "date-time"}
-            },
-            "required": ["session_id", "message"],
-            "additionalProperties": False
-        },
-        "xero_invoice": {
-            "type": "object",
-            "properties": {
-                "type": {"type": "string", "enum": ["ACCREC", "ACCPAY"]},
-                "contact_id": {"type": "string", "minLength": 1},
-                "line_items": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "description": {"type": "string", "minLength": 1},
-                            "quantity": {"type": "number", "minimum": 0},
-                            "unit_amount": {"type": "number", "minimum": 0}
-                        },
-                        "required": ["description", "quantity", "unit_amount"]
-                    }
-                },
-                "date": {"type": "string", "format": "date"},
-                "due_date": {"type": "string", "format": "date"}
-            },
-            "required": ["type", "contact_id", "line_items"],
-            "additionalProperties": True
-        },
-        "user_session": {
-            "type": "object",
-            "properties": {
-                "session_id": {"type": "string", "minLength": 1},
-                "user_id": {"type": "string", "minLength": 1},
-                "created_at": {"type": "string", "format": "date-time"},
-                "last_activity_at": {"type": "string", "format": "date-time"},
-                "authentication_token": {"type": "string", "minLength": 1},
-                "is_active": {"type": "boolean"}
-            },
-            "required": ["session_id", "user_id"],
-            "additionalProperties": False
-        }
-    }
-    
-    def validate_jsonrpc_request(self, data: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
+    @staticmethod
+    def validate_jsonrpc_request(request_data: Dict[str, Any]) -> bool:
         """
-        Validate a JSON-RPC request against the predefined schema
-        Implements FR-011: validate all data exchanged via JSON-RPC
+        Validate a JSON-RPC request against the required schema
         """
-        return self.validate_data(data, "jsonrpc_request")
-    
-    def validate_jsonrpc_response(self, data: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
-        """
-        Validate a JSON-RPC response against the predefined schema
-        Implements FR-011: validate all data exchanged via JSON-RPC
-        """
-        return self.validate_data(data, "jsonrpc_response")
-    
-    def validate_chat_message(self, data: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
-        """
-        Validate a chat message against the predefined schema
-        Implements FR-011: validate all data exchanged
-        """
-        return self.validate_data(data, "chat_message")
-    
-    def validate_xero_invoice(self, data: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
-        """
-        Validate a Xero invoice against the predefined schema
-        Implements FR-011: validate all data exchanged
-        """
-        return self.validate_data(data, "xero_invoice")
-    
-    def validate_user_session(self, data: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
-        """
-        Validate a user session against the predefined schema
-        Implements FR-011: validate all data exchanged
-        """
-        return self.validate_data(data, "user_session")
-    
-    def validate_data(self, data: Dict[str, Any], schema_name: str) -> Dict[str, Union[bool, str]]:
-        """
-        Validate provided data against the specified schema
-        """
-        if schema_name not in self.SCHEMAS:
-            return {"is_valid": False, "error": f"Unknown schema: {schema_name}"}
+        required_fields = ['jsonrpc', 'method', 'id']
+        optional_fields = ['params']
         
-        try:
-            validate(instance=data, schema=self.SCHEMAS[schema_name])
-            return {"is_valid": True, "error": None}
-        except ValidationError as e:
-            return {"is_valid": False, "error": str(e)}
-    
-    def validate_xero_operation_params(self, method: str, params: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
-        """
-        Validate parameters for specific Xero operations
-        """
-        # Different validation rules for different operations
-        validation_rules = {
-            "getInvoices": {
-                "optional": ["status", "page", "order"],
-                "constraints": {
-                    "status": lambda x: x in ["DRAFT", "SUBMITTED", "AUTHORISED", "DELETED", "VOIDED"]
-                }
-            },
-            "getContacts": {
-                "optional": ["page", "order"],
-            },
-            "createInvoice": {
-                "required": ["type", "contact_id", "line_items"],
-                "constraints": {
-                    "type": lambda x: x in ["ACCREC", "ACCPAY"]
-                }
-            },
-            "getAccounts": {
-                "optional": ["page", "order"],
-            }
-        }
-        
-        if method not in validation_rules:
-            # If no specific validation rules for this method, just return valid
-            return {"is_valid": True, "error": None}
-        
-        rules = validation_rules[method]
+        # Check if it's a valid JSON-RPC version
+        if request_data.get('jsonrpc') != '2.0':
+            raise APIException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                error_code="INVALID_JSONRPC_VERSION",
+                detail="JSON-RPC version must be 2.0"
+            )
         
         # Check required fields
-        if "required" in rules:
-            for field in rules["required"]:
-                if field not in params:
-                    return {"is_valid": False, "error": f"Required field '{field}' missing for method {method}"}
+        for field in required_fields:
+            if field not in request_data:
+                raise APIException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    error_code="MISSING_REQUIRED_FIELD",
+                    detail=f"Missing required field: {field}"
+                )
         
-        # Apply constraints
-        if "constraints" in rules:
-            for field, constraint in rules["constraints"].items"]:
-                if field in params:
-                    try:
-                        if not constraint(params[field]):
-                            return {"is_valid": False, "error": f"Constraint failed for field '{field}' in method {method}"}
-                    except Exception:
-                        return {"is_valid": False, "error": f"Invalid value for field '{field}' in method {method}"}
+        # Validate method name
+        method = request_data.get('method')
+        if not isinstance(method, str) or not method.strip():
+            raise APIException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                error_code="INVALID_METHOD",
+                detail="Method must be a non-empty string"
+            )
         
-        return {"is_valid": True, "error": None}
+        # Validate params if present (must be object or array)
+        params = request_data.get('params')
+        if params is not None and not isinstance(params, (dict, list)):
+            raise APIException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                error_code="INVALID_PARAMS",
+                detail="Params must be an object or array if present"
+            )
+        
+        return True
     
-    def validate_financial_data(self, data: Dict[str, Any]) -> Dict[str, Union[bool, str]]:
+    @staticmethod
+    def validate_jsonrpc_response(response_data: Dict[str, Any]) -> bool:
         """
-        Validate financial data for common constraints like currency format, amounts, etc.
+        Validate a JSON-RPC response against the required schema
         """
-        errors = []
+        # Must have jsonrpc version and id
+        if response_data.get('jsonrpc') != '2.0':
+            raise APIException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                error_code="INVALID_JSONRPC_VERSION",
+                detail="JSON-RPC version must be 2.0 in response"
+            )
         
-        # Validate amounts (should be positive numbers)
-        if "amount" in data:
-            try:
-                amount = float(data["amount"])
-                if amount < 0:
-                    errors.append("Amount should be a positive number")
-            except (ValueError, TypeError):
-                errors.append("Amount should be a valid number")
+        if 'id' not in response_data:
+            raise APIException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                error_code="MISSING_ID",
+                detail="Response must contain id field"
+            )
         
-        if "total" in data:
-            try:
-                total = float(data["total"])
-                if total < 0:
-                    errors.append("Total should be a positive number")
-            except (ValueError, TypeError):
-                errors.append("Total should be a valid number")
+        # Response must have either 'result' or 'error' but not both
+        has_result = 'result' in response_data
+        has_error = 'error' in response_data
         
-        # Validate dates (should follow ISO format or be valid dates)
-        for key in ["date", "due_date", "created_at", "updated_at"]:
-            if key in data and data[key]:
-                try:
-                    datetime.fromisoformat(data[key].replace("Z", "+00:00"))
-                except ValueError:
-                    errors.append(f"Field '{key}' should be a valid ISO date format")
+        if not (has_result or has_error):
+            raise APIException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                error_code="MISSING_RESULT_OR_ERROR",
+                detail="Response must contain either 'result' or 'error' field"
+            )
         
-        # Validate currency codes (ISO 4217 format)
-        if "currency_code" in data:
-            currency = data["currency_code"]
-            if not re.match(r"^[A-Z]{3}$", currency):
-                errors.append("Currency code should be in ISO 4217 format (3 uppercase letters)")
+        if has_result and has_error:
+            raise APIException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                error_code="BOTH_RESULT_AND_ERROR",
+                detail="Response cannot contain both 'result' and 'error' fields"
+            )
         
-        if errors:
-            return {"is_valid": False, "error": "; ".join(errors)}
+        if has_error:
+            error = response_data['error']
+            if not isinstance(error, dict):
+                raise APIException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    error_code="INVALID_ERROR_FORMAT",
+                    detail="Error field must be an object"
+                )
+            
+            if 'code' not in error or 'message' not in error:
+                raise APIException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    error_code="INVALID_ERROR_STRUCTURE",
+                    detail="Error must contain 'code' and 'message' fields"
+                )
         
-        return {"is_valid": True, "error": None}
-    
-    def validate_business_query(self, query: str) -> Dict[str, Union[bool, str]]:
-        """
-        Validate business queries to ensure they are appropriate
-        """
-        # Check for potentially harmful patterns
-        harmful_patterns = [
-            r"(drop|delete|truncate|exec|execute|system|shell|cmd)\s",  # SQL/command injection patterns
-            r"<script",  # XSS patterns
-            r"javascript:",  # XSS patterns
-        ]
-        
-        for pattern in harmful_patterns:
-            if re.search(pattern, query, re.IGNORECASE):
-                return {"is_valid": False, "error": "Query contains potentially harmful patterns"}
-        
-        # Check length
-        if len(query) > 1000:
-            return {"is_valid": False, "error": "Query too long (max 1000 characters)"}
-        
-        # Check for empty content
-        if not query.strip():
-            return {"is_valid": False, "error": "Query cannot be empty"}
-        
-        return {"is_valid": True, "error": None}
+        return True
 
 
-# Global instance of the data validation service
-data_validator = DataValidationService()
+# Set up logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+
+def get_logger(name: str) -> logging.Logger:
+    """
+    Get a logger instance with the given name
+    """
+    return logging.getLogger(name)
+
+
+def log_api_call(endpoint: str, method: str, user_id: Optional[str] = None):
+    """
+    Log API calls for monitoring and debugging
+    """
+    logger.info(f"API Call: {method} {endpoint} - User: {user_id or 'Anonymous'}")
+
+
+def log_error(error: Exception, context: str = ""):
+    """
+    Log error with context and traceback
+    """
+    logger.error(
+        f"Error in {context}: {str(error)}\n"
+        f"Traceback: {traceback.format_exc()}"
+    )
+
+
+def log_validation_result(is_valid: bool, validator_name: str, data: Any):
+    """
+    Log validation result
+    """
+    status = "PASSED" if is_valid else "FAILED"
+    logger.info(f"Validation {status} for {validator_name}: {str(data)[:100]}...")

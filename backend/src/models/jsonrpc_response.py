@@ -1,41 +1,26 @@
+"""
+Data model for JSONRPCResponse entity
+"""
+from sqlalchemy import Column, String, DateTime, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.sql import func
+from ..config.database import Base
 from datetime import datetime
-from typing import Dict, Optional, Any
-from enum import Enum
+import uuid
 
 
-class JSONRPCResponseStatus(str, Enum):
-    SUCCESS = "success"
-    ERROR = "error"
-    TIMEOUT = "timeout"
+class JSONRPCResponse(Base):
+    """
+    Represents a structured response following the JSON-RPC protocol format received from Xero.
+    """
+    __tablename__ = "jsonrpc_responses"
 
-
-class JSONRPCResponse:
-    def __init__(
-        self,
-        response_id: str,
-        request_id: str,
-        timestamp: Optional[datetime] = None,
-        status: JSONRPCResponseStatus = JSONRPCResponseStatus.SUCCESS,
-        result: Optional[Dict[str, Any]] = None,
-        error: Optional[Dict[str, Any]] = None
-    ):
-        # Validate that either result or error is present (but not both)
-        if (result is None) == (error is None):
-            raise ValueError("Either result or error must be provided, but not both")
-        
-        self.response_id = response_id
-        self.request_id = request_id
-        self.result = result
-        self.error = error
-        self.timestamp = timestamp or datetime.now()
-        self.status = status
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "response_id": self.response_id,
-            "request_id": self.request_id,
-            "result": self.result,
-            "error": self.error,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
-            "status": self.status.value
-        }
+    response_id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
+    request_id = Column(String, nullable=False, index=True)  # Reference to the original request
+    result = Column(JSONB, nullable=True)  # The result from Xero API if successful
+    error = Column(JSONB, nullable=True)  # Error information if the request failed
+    timestamp = Column(DateTime, default=datetime.utcnow)  # When the response was received
+    status = Column(String, nullable=False)  # "success", "error", "timeout"
+    
+    def __repr__(self):
+        return f"<JSONRPCResponse(response_id='{self.response_id}', status='{self.status}')>"

@@ -1,58 +1,55 @@
-<!-- 
-SYNC IMPACT REPORT
-Version change: N/A (initial version) → 1.0.0
-List of modified principles: 
-- API-First Design: Defined as "All features must be implemented with a well-defined API contract first; APIs must be versioned, documented, and tested; Clear contract required before any implementation."
-- Secure Integration: Defined as "All integrations with Xero accounts must follow security best practices; OAuth 2.0 authentication required; All sensitive data must be encrypted in transit and at rest."
-- Test-First (NON-NEGOTIABLE): Defined as "TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced for all features and bug fixes."
-- Observability: Defined as "All system components must implement structured logging, metrics collection, and distributed tracing to ensure debuggability and monitoring."
-- MCP Server Protocol Compliance: Defined as "All chatbot interactions must comply with MCP server protocol specifications; All communication must follow the defined message formats, error handling, and connection management patterns."
-- User Experience Centricity: Defined as "All features must prioritize clear, intuitive user experience; All chatbot responses must be helpful, concise, and accessible; Error messages must be user-friendly."
-
-Added sections:
-- Security and Compliance Requirements
-- Development Workflow
-
-Removed sections:
-- None
-
-Templates requiring updates: All ✅ updated 
-- .specify/templates/plan-template.md: Constitution Check section references constitution (generic template, no changes needed)
-- .specify/templates/spec-template.md: No direct principle dependencies (no changes needed)
-- .specify/templates/tasks-template.md: No direct principle dependencies (no changes needed)
-
-Follow-up TODOs: None
--->
-
-# Simple Chatbot Xero Integration Constitution
+# [PROJECT_NAME] Constitution
+<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
 
 ## Core Principles
 
-### API-First Design
-All features must be implemented with a well-defined API contract first; APIs must be versioned, documented, and tested; Clear contract required before any implementation.
+### [PRINCIPLE_1_NAME]
+<!-- Example: I. Library-First -->
+[PRINCIPLE_1_DESCRIPTION]
+<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
 
-### Secure Integration
-All integrations with Xero accounts must follow security best practices; OAuth 2.0 authentication required; All sensitive data must be encrypted in transit and at rest.
+### [PRINCIPLE_2_NAME]
+<!-- Example: II. CLI Interface -->
+[PRINCIPLE_2_DESCRIPTION]
+<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
 
-### Test-First (NON-NEGOTIABLE)
-TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced for all features and bug fixes.
+### [PRINCIPLE_3_NAME]
+<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
+[PRINCIPLE_3_DESCRIPTION]
+<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
 
-### Observability
-All system components must implement structured logging, metrics collection, and distributed tracing to ensure debuggability and monitoring.
+### [PRINCIPLE_4_NAME]
+<!-- Example: IV. Integration Testing -->
+[PRINCIPLE_4_DESCRIPTION]
+<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
 
-### MCP Server Protocol Compliance
-All chatbot interactions must comply with MCP server protocol specifications; All communication must follow the defined message formats, error handling, and connection management patterns.
+### [PRINCIPLE_5_NAME]
+<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
+[PRINCIPLE_5_DESCRIPTION]
+<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
 
-### User Experience Centricity
-All features must prioritize clear, intuitive user experience; All chatbot responses must be helpful, concise, and accessible; Error messages must be user-friendly.
+### [PRINCIPLE_6_NAME]
 
-## Security and Compliance Requirements
-Xero API integration must comply with Xero's security requirements; All personal and financial data must meet GDPR/CCPA standards; Regular security audits required for production deployments.
 
-## Development Workflow
-All code changes require peer review and automated testing; MCP server compliance tests must pass before merge; Feature flags required for new functionality.
+[PRINCIPLE__DESCRIPTION]
+
+## [SECTION_2_NAME]
+<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+
+[SECTION_2_CONTENT]
+<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+
+## [SECTION_3_NAME]
+<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+
+[SECTION_3_CONTENT]
+<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
 
 ## Governance
-All pull requests must verify compliance with all constitution principles; Complexity must be justified with clear business value; Use development guidance for runtime development decisions.
+<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-**Version**: 1.0.0 | **Ratified**: 2025-10-12 | **Last Amended**: 2025-10-12
+[GOVERNANCE_RULES]
+<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+
+**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
+<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->

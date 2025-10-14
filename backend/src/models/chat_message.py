@@ -1,49 +1,29 @@
+"""
+Data model for ChatMessage entity
+"""
+from sqlalchemy import Column, String, DateTime, Boolean, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.sql import func
+from ..config.database import Base
 from datetime import datetime
-from typing import Dict, Optional, Any
-from enum import Enum
+import uuid
 
 
-class ChatMessageSenderType(str, Enum):
-    USER = "user"
-    BOT = "bot"
+class ChatMessage(Base):
+    """
+    Represents a single message in the conversation between user and bot, 
+    including content, timestamp, and metadata.
+    """
+    __tablename__ = "chat_messages"
 
-
-class ChatMessageStatus(str, Enum):
-    PENDING = "pending"
-    PROCESSING = "processing"
-    COMPLETED = "completed"
-    ERROR = "error"
-
-
-class ChatMessage:
-    def __init__(
-        self,
-        message_id: str,
-        session_id: str,
-        sender_type: ChatMessageSenderType,
-        sender_id: str,
-        content: str,
-        timestamp: Optional[datetime] = None,
-        message_type: str = "text",
-        processed_status: ChatMessageStatus = ChatMessageStatus.PENDING
-    ):
-        self.message_id = message_id
-        self.session_id = session_id
-        self.sender_type = sender_type
-        self.sender_id = sender_id
-        self.content = content
-        self.timestamp = timestamp or datetime.now()
-        self.message_type = message_type
-        self.processed_status = processed_status
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "message_id": self.message_id,
-            "session_id": self.session_id,
-            "sender_type": self.sender_type.value,
-            "sender_id": self.sender_id,
-            "content": self.content,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
-            "message_type": self.message_type,
-            "processed_status": self.processed_status.value
-        }
+    message_id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
+    session_id = Column(String, nullable=False, index=True)  # Reference to the session this message belongs to
+    sender_type = Column(String, nullable=False)  # "user" or "bot"
+    sender_id = Column(String, nullable=False)  # ID of the sender (user_id or bot_id)
+    content = Column(Text, nullable=False)  # The text content of the message
+    timestamp = Column(DateTime, default=datetime.utcnow)
+    message_type = Column(String, default="text")  # "text", "command", "system", etc.
+    processed_status = Column(String, default="pending")  # "pending", "processing", "completed", "error"
+    
+    def __repr__(self):
+        return f"<ChatMessage(message_id='{self.message_id}', sender_type='{self.sender_type}')>"

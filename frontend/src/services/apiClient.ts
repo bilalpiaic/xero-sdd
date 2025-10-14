@@ -1,227 +1,100 @@
-// apiClient.ts
-// Service for making API calls to the backend
-
-// Base URL for API calls
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
-
-// Types for API responses
-interface SendMessageResponse {
-  messageId: string;
-  response: string;
-  status: string;
-  timestamp: string;
-}
-
-interface CreateSessionResponse {
-  sessionId: string;
-  userId: string;
-  createdAt: string;
-  isActive: boolean;
-  message: string;
-}
-
-interface MessageData {
-  sessionId: string;
-  message: string;
-  timestamp: string;
-}
-
-interface SessionData {
-  userId: string;
-  authToken: string;
-}
-
 /**
- * Send a message to the chat endpoint
- * @param messageData - The message data to send
- * @returns Promise with the response from the server
+ * API client service for the frontend to communicate with the backend
  */
-export async function sendMessage(messageData: MessageData): Promise<SendMessageResponse> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/chat/send`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(messageData),
-    });
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
+// Get base URL from environment or default to development URL
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
 
-    const data: SendMessageResponse = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error sending message:', error);
-    throw new Error('Failed to send message. Please try again.');
-  }
-}
+class ApiClient {
+  private client: AxiosInstance;
 
-/**
- * Create a new chat session
- * @param sessionData - The session data to create
- * @returns Promise with the created session information
- */
-export async function createSession(sessionData: SessionData): Promise<CreateSessionResponse> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/chat/session/create`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(sessionData),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data: CreateSessionResponse = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error creating session:', error);
-    throw new Error('Failed to create session. Please try again.');
-  }
-}
-
-/**
- * Get chat history for a session
- * @param sessionId - The session ID to get history for
- * @returns Promise with the chat history
- */
-export async function getChatHistory(sessionId: string): Promise<any> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/chat/history/${sessionId}`, {
-      method: 'GET',
+  constructor() {
+    this.client = axios.create({
+      baseURL: API_BASE_URL,
+      timeout: 30000, // 30 second timeout as per requirements
       headers: {
         'Content-Type': 'application/json',
       },
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error getting chat history:', error);
-    throw new Error('Failed to get chat history. Please try again.');
-  }
-}
-
-/**
- * Clear chat history for a session
- * @param sessionId - The session ID to clear history for
- * @returns Promise with the result of clearing history
- */
-export async function clearChatHistory(sessionId: string): Promise<any> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/chat/clear/${sessionId}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
+    // Add request interceptor to include auth token if available
+    this.client.interceptors.request.use(
+      (config) => {
+        const token = localStorage.getItem('auth_token');
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
       },
+      (error) => {
+        return Promise.reject(error);
+      }
+    );
+
+    // Add response interceptor for error handling
+    this.client.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        // Handle specific error cases
+        if (error.response?.status === 401) {
+          // Clear auth tokens and redirect to login if unauthorized
+          localStorage.removeItem('auth_token');
+          localStorage.removeItem('refresh_token');
+          window.location.href = '/login';
+        }
+        return Promise.reject(error);
+      }
+    );
+  }
+
+  // Chat API methods
+  async sendMessage(sessionId: string, message: string): Promise<AxiosResponse> {
+    return this.client.post('/api/chat/send', {
+      sessionId,
+      message,
+      timestamp: new Date().toISOString()
     });
+  }
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
+  // Xero connection methods
+  async validateXeroConnection(): Promise<AxiosResponse> {
+    return this.client.get('/api/xero/validate-connection');
+  }
 
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error clearing chat history:', error);
-    throw new Error('Failed to clear chat history. Please try again.');
+  // Auth methods
+  async handleXeroAuthCallback(code: string, state: string): Promise<AxiosResponse> {
+    return this.client.post('/api/auth/callback', {
+      code,
+      state,
+      redirectUri: process.env.NEXT_PUBLIC_XERO_REDIRECT_URI
+    });
+  }
+
+  // Agent task methods
+  async createAgentTask(sessionId: string, agentType: string, parameters: any): Promise<AxiosResponse> {
+    return this.client.post('/api/agent/task', {
+      sessionId,
+      agentType,
+      parameters
+    });
+  }
+
+  // Session context methods
+  async getSessionContext(): Promise<AxiosResponse> {
+    return this.client.get('/api/session/context');
+  }
+
+  async clearSessionContext(): Promise<AxiosResponse> {
+    return this.client.delete('/api/session/context');
+  }
+
+  // Generic request method
+  async request(config: AxiosRequestConfig): Promise<AxiosResponse> {
+    return this.client.request(config);
   }
 }
 
-/**
- * Initiate Xero OAuth login
- * @returns Promise with the authorization URL
- */
-export async function initiateXeroLogin(): Promise<{ authUrl: string }> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/auth/xero/login`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error initiating Xero login:', error);
-    throw new Error('Failed to initiate Xero login. Please try again.');
-  }
-}
-
-/**
- * Refresh Xero access token
- * @param refreshToken - The refresh token to use
- * @returns Promise with the new access token
- */
-export async function refreshXeroToken(refreshToken: string): Promise<any> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/auth/xero/refresh`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error refreshing Xero token:', error);
-    throw new Error('Failed to refresh Xero token. Please try again.');
-  }
-}
-
-/**
- * Logout from Xero session
- * @param sessionId - The session ID to logout
- * @returns Promise with the logout result
- */
-export async function logoutXeroUser(sessionId: string): Promise<any> {
-  try {
-    const response = await fetch(`${BASE_URL}/api/auth/xero/logout/${sessionId}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error logging out user:', error);
-    throw new Error('Failed to logout user. Please try again.');
-  }
-}
-
-// Export all functions as a default object for easy importing
-export default {
-  sendMessage,
-  createSession,
-  getChatHistory,
-  clearChatHistory,
-  initiateXeroLogin,
-  refreshXeroToken,
-  logoutXeroUser,
-};
+// Export a single instance of the API client
+export const apiClient = new ApiClient();
+export default apiClient;

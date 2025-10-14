@@ -7,7 +7,7 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 **Input**: Design documents from `/specs/002-add-that-jsonrpc/`
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The feature specification includes Test-First (NON-NEGOTIABLE) principle which requires TDD approach with comprehensive testing.
+**Tests**: The constitution requires a TDD approach with pytest and Jest unit/integration tests - these will be included in the tasks below.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
@@ -18,20 +18,17 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 ## Path Conventions
 - **Web app**: `backend/src/`, `frontend/src/`
-
-<!-- 
-  ============================================================================
-  IMPORTANT: The tasks below are the actual generated tasks for the feature.
-  ============================================================================ -->
+- Paths shown follow the structure defined in plan.md
 
 ## Phase 1: Setup (Shared Infrastructure)
 
 **Purpose**: Project initialization and basic structure
 
-- [X] T001 Create project structure with backend/ and frontend/ directories
-- [X] T002 [P] Initialize Python project with FastAPI dependencies in backend/
-- [X] T003 [P] Initialize NextJS project with TypeScript in frontend/
-- [X] T004 [P] Configure linting and formatting tools (backend and frontend)
+- [X] T001 Create project structure per implementation plan in backend/ and frontend/
+- [X] T002 Initialize Python project with FastAPI dependencies in backend/pyproject.toml
+- [X] T003 [P] Configure linting and formatting tools (ruff, black) in backend/
+- [X] T004 Initialize TypeScript/JavaScript project with NextJS dependencies in frontend/package.json
+- [X] T005 [P] Configure linting and formatting tools (ESLint, Prettier) in frontend/
 
 ---
 
@@ -41,32 +38,18 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-### Database & Session Management Setup
-- [X] T005 Setup Redis for session management with 24-hour TTL configuration
-- [X] T006 Setup PostgreSQL with encrypted data storage for persistent data
-- [X] T007 Create base database models following data-model.md specifications
-
-### Security & Authentication Framework
-- [X] T008 [P] Implement OAuth 2.0 with PKCE flow for Xero integration in backend
-- [X] T009 [P] Implement JWT-based session management in backend
-- [X] T010 [P] Implement data encryption at rest and in transit (FR-016)
-
-### Core Services & Libraries
-- [X] T011 [P] Install and configure jsonrpcserver/jsonrpcclient libraries for JSON-RPC communication
-- [X] T011a [P] Implement JSON-RPC 2.0 specification validation middleware
-- [X] T011b Create test suite for JSON-RPC compliance validation
-- [X] T012 [P] Install and configure Xero Python SDK
-- [ ] T013 [P] Install and configure OpenAI SDK and LangGraph for multi-agent system
-- [ ] T014 [P] Setup structured logging and metrics collection infrastructure
-- [ ] T015 Configure error handling and circuit breaker pattern for Xero API calls
-
-### Base API Structure
-- [ ] T016 Create base API structure with authentication middleware in backend
-- [ ] T017 Setup environment configuration management with secure credential handling
-- [ ] T017a [P] Create comprehensive test suite framework with pytest and Jest for all components
-- [ ] T017b [P] Implement contract testing framework for API validation
-- [ ] T017c Setup test coverage requirements (>90% for all components)
-- [ ] T018 Setup API response validation against schemas (FR-011)
+- [X] T006 Setup database schema and migrations framework in backend/
+- [X] T007 [P] Implement authentication/authorization framework using OAuth 2.0 with PKCE in backend/src/services/authentication.py
+- [X] T008 [P] Setup API routing and middleware structure in backend/src/api/main.py
+- [X] T009 Create base models/entities that all stories depend on in backend/src/models/
+- [X] T010 Configure error handling and logging infrastructure in backend/src/services/data_validator.py
+- [X] T011 Setup environment configuration management in backend/src/config/
+- [X] T012 [P] Setup Redis for session management in backend/src/services/
+- [X] T013 [P] Implement JSON-RPC protocol handler in backend/src/services/jsonrpc_handler.py
+- [X] T014 [P] Implement JSON-RPC request/response models in backend/src/models/jsonrpc_request.py and backend/src/models/jsonrpc_response.py
+- [X] T015 Setup Xero OAuth credentials management in backend/src/services/xero_integration.py
+- [X] T016 [P] Initialize LangGraph multi-agent framework in backend/src/services/nlp_processor.py
+- [X] T017 Setup frontend API client service in frontend/src/services/apiClient.ts
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -74,49 +57,40 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 ## Phase 3: User Story 1 - Chat with Xero Assistant via JSON-RPC (Priority: P1) 🎯 MVP
 
-**Goal**: Enable basic chat functionality that connects to Xero via JSON-RPC to perform simple accounting queries
+**Goal**: Enable users to interact with a chatbot that connects to Xero via JSON-RPC protocol to perform simple accounting queries like retrieving accounts payable, creating invoices, etc.
 
 **Independent Test**: The chatbot should be able to send and receive structured data via JSON-RPC to perform simple accounting queries (like "What was my revenue last month?") and provide accurate information.
 
-### Tests for User Story 1 (TDD approach) ⚠️
+### Tests for User Story 1 (Required by Constitution) ⚠️
 
 **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [X] T019 [P] [US1] Contract test for chat endpoint in backend/tests/contract/test_chat.py
-- [X] T020 [P] [US1] Integration test for simple accounting queries in backend/tests/integration/test_xero_queries.py
-- [X] T021 [P] [US1] Unit test for JSON-RPC request handling in backend/tests/unit/test_jsonrpc.py
+- [X] T018 [P] [US1] Contract test for chat API endpoint in backend/tests/contract/test_chat_api.py
+- [X] T019 [P] [US1] Contract test for Xero connection validation endpoint in backend/tests/contract/test_xero_api.py
+- [X] T020 [P] [US1] Integration test for chat user journey in backend/tests/integration/test_chat_journey.py
+- [X] T021 [P] [US1] Unit test for JSONRPC request/response handling in backend/tests/unit/test_jsonrpc_handler.py
+- [X] T022 [US1] Integration test for Xero authentication flow in backend/tests/integration/test_auth.py
+- [X] T023 [P] [US1] Frontend integration test for chat interface in frontend/tests/integration/test_chatInterface.ts
 
 ### Implementation for User Story 1
 
-#### Backend Models
-- [X] T022 [P] [US1] Create UserSession model in backend/src/models/user_session.py (from data-model.md)
-- [X] T023 [P] [US1] Create ChatMessage model in backend/src/models/chat_message.py (from data-model.md)
-- [X] T024 [P] [US1] Create JSONRPCRequest model in backend/src/models/jsonrpc_request.py (from data-model.md)
-- [X] T025 [P] [US1] Create JSONRPCResponse model in backend/src/models/jsonrpc_response.py (from data-model.md)
-- [X] T026 [P] [US1] Create XeroData model in backend/src/models/xero_data.py (from data-model.md)
-
-#### Backend Services
-- [X] T027 [US1] Implement JSON-RPC handler service in backend/src/services/jsonrpc_handler.py (FR-001)
-- [X] T028 [P] [US1] Implement Xero integration service in backend/src/services/xero_integration.py (FR-002, FR-012)
-- [X] T029 [P] [US1] Implement authentication service in backend/src/services/authentication.py (FR-002)
-- [X] T030 [P] [US1] Implement data validation service in backend/src/services/data_validator.py (FR-011)
-- [X] T031 [P] [US1] Implement NLP processor service in backend/src/services/nlp_processor.py (FR-003)
-
-#### Backend API Endpoints
-- [X] T032 [US1] Implement chat endpoint in backend/src/api/endpoints/chat.py (handles accounting queries)
-- [X] T033 [US1] Implement Xero authentication endpoint in backend/src/api/endpoints/auth.py (FR-002)
-- [X] T034 [US1] Implement session management endpoint in backend/src/api/endpoints/chat.py (FR-009)
-
-#### Frontend Components
-- [X] T035 [P] [US1] Create ChatInterface component in frontend/src/components/ChatInterface.tsx
-- [X] T036 [P] [US1] Create MessageBubble component in frontend/src/components/MessageBubble.tsx
-- [X] T037 [US1] Create chat page in frontend/src/pages/chat.tsx (with simple accounting query interface)
-- [X] T038 [P] [US1] Create API client service in frontend/src/services/apiClient.ts
-
-#### Integration & Error Handling
-- [X] T039 [US1] Add JSON-RPC error handling with user-friendly messages (FR-013, FR-014)
-- [X] T040 [US1] Implement 30-second timeout for JSON-RPC requests (FR-017)
-- [X] T041 [US1] Add conversation context maintenance (FR-009)
+- [X] T024 [P] [US1] Create UserSession model in backend/src/models/user_session.py
+- [X] T025 [P] [US1] Create XeroData model in backend/src/models/xero_data.py
+- [X] T026 [P] [US1] Create ChatMessage model in backend/src/models/chat_message.py
+- [X] T027 [US1] Implement chat session service in backend/src/services/chat_service.py
+- [X] T028 [US1] Implement Xero data retrieval service in backend/src/services/xero_integration.py
+- [X] T029 [US1] Implement chat message processing in backend/src/services/nlp_processor.py
+- [X] T030 [US1] Implement chat endpoint in backend/src/api/endpoints/chat.py
+- [X] T031 [US1] Implement Xero validation endpoint in backend/src/api/endpoints/xero.py
+- [X] T032 [US1] Implement authentication callback endpoint in backend/src/api/endpoints/auth.py
+- [X] T033 [US1] Add validation and error handling for chat functionality
+- [X] T034 [US1] Add logging for chat operations
+- [X] T035 [US1] Implement basic chat interface components in frontend/src/components/ChatInterface.tsx
+- [X] T036 [US1] Implement message bubble component in frontend/src/components/MessageBubble.tsx
+- [X] T037 [US1] Implement home page with chat functionality in frontend/src/pages/index.tsx
+- [X] T038 [US1] Connect frontend to chat API backend endpoints
+- [X] T039 [US1] Add frontend loading and error states
+- [X] T040 [US1] Implement basic Xero connection UI in frontend
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -124,37 +98,29 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 ## Phase 4: User Story 2 - Multi-Agent Task Completion via JSON-RPC (Priority: P2)
 
-**Goal**: Enable the chatbot to leverage multiple specialized agents communicating via JSON-RPC for complex accounting tasks
+**Goal**: Enable the chatbot to leverage multiple specialized agents communicating via JSON-RPC to handle complex accounting tasks like generating monthly financial reports.
 
 **Independent Test**: Complex requests like "Prepare my monthly financial report" should be broken down into subtasks and completed using multiple specialized agents communicating via JSON-RPC.
 
-### Tests for User Story 2 (TDD approach) ⚠️
+### Tests for User Story 2 (Required by Constitution) ⚠️
 
-- [X] T042 [P] [US2] Contract test for multi-agent endpoint in backend/tests/contract/test_agents.py
-- [ ] T043 [P] [US2] Integration test for multi-agent task completion in backend/tests/integration/test_agents.py
+- [X] T041 [P] [US2] Contract test for agent task endpoint in backend/tests/contract/test_agent_api.py
+- [X] T042 [P] [US2] Integration test for multi-agent task completion in backend/tests/integration/test_multi_agent.py
+- [X] T043 [P] [US2] Unit test for specialized agents in backend/tests/unit/test_agents.py
+- [X] T044 [US2] Integration test for complex financial report generation in backend/tests/integration/test_report_generation.py
 
 ### Implementation for User Story 2
 
-#### Backend Models
-- [ ] T044 [P] [US2] Create AgentTask model in backend/src/models/agent_task.py (from data-model.md)
-
-#### Backend Services
-- [ ] T045 [US2] Implement multi-agent coordination service using LangGraph in backend/src/services/agent_coordinator.py (FR-006)
-- [ ] T046 [P] [US2] Create invoice-specific agent in backend/src/services/agents/invoice_agent.py
-- [ ] T047 [P] [US2] Create contact-specific agent in backend/src/services/agents/contact_agent.py
-- [ ] T048 [P] [US2] Create report-specific agent in backend/src/services/agents/report_agent.py
-- [ ] T049 [P] [US2] Create account-specific agent in backend/src/services/agents/account_agent.py
-
-#### Backend API Endpoints
-- [ ] T050 [US2] Implement agent task endpoint in backend/src/api/endpoints/agent_task.py
-
-#### Frontend Components
-- [ ] T051 [US2] Enhance ChatInterface for multi-agent interaction in frontend/src/components/ChatInterface.tsx
-- [ ] T052 [P] [US2] Create AgentTask status component in frontend/src/components/AgentTaskStatus.tsx
-
-#### Integration & Error Handling
-- [ ] T053 [US2] Add retry mechanism with exponential backoff for authentication failures (FR-015)
-- [ ] T054 [US2] Implement complex task breakdown and coordination using agents
+- [X] T045 [P] [US2] Create AgentTask model in backend/src/models/agent_task.py
+- [X] T046 [US2] Implement specialized invoice agent in backend/src/services/agents/invoice_agent.py
+- [X] T047 [US2] Implement specialized contact agent in backend/src/services/agents/contact_agent.py
+- [X] T048 [US2] Implement specialized report agent in backend/src/services/agents/report_agent.py
+- [X] T049 [US2] Implement specialized account agent in backend/src/services/agents/account_agent.py
+- [X] T050 [US2] Implement agent coordinator using LangGraph in backend/src/services/agent_coordinator.py
+- [X] T051 [US2] Implement agent task endpoint in backend/src/api/endpoints/chat.py
+- [X] T052 [US2] Integrate agent functionality with chat service
+- [ ] T053 [US2] Add UI for complex task progress in frontend/src/components/
+- [ ] T054 [US2] Update frontend to handle multi-agent responses
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
@@ -162,56 +128,45 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 ## Phase 5: User Story 3 - Structured Data Validation (Priority: P3)
 
-**Goal**: Ensure all data exchanges through JSON-RPC are validated according to predefined schemas
+**Goal**: Ensure all data exchanges through JSON-RPC are validated to maintain the integrity and accuracy of accounting information.
 
 **Independent Test**: All data transmitted via JSON-RPC is validated according to predefined schemas before processing.
 
-### Tests for User Story 3 (TDD approach) ⚠️
+### Tests for User Story 3 (Required by Constitution) ⚠️
 
-- [ ] T055 [P] [US3] Contract test for data validation endpoints in backend/tests/contract/test_validation.py
-- [ ] T056 [P] [US3] Integration test for JSON-RPC data validation in backend/tests/integration/test_validation.py
+- [ ] T055 [P] [US3] Unit test for data validation schemas in backend/tests/unit/test_data_validator.py
+- [ ] T056 [P] [US3] Integration test for JSON-RPC validation in backend/tests/integration/test_jsonrpc_validation.py
+- [ ] T057 [US3] Test malformed JSON-RPC request handling in backend/tests/unit/test_jsonrpc_error_handling.py
 
 ### Implementation for User Story 3
 
-#### Backend Services
-- [ ] T057 [US3] Enhance data validation service with schema validation in backend/src/services/data_validator.py (FR-011)
-- [ ] T058 [US3] Add validation for all JSON-RPC requests and responses in backend/src/services/jsonrpc_handler.py
-- [ ] T059 [US3] Implement schema management for Xero API data in backend/src/services/xero_integration.py
-- [ ] T060 [US3] Add comprehensive input sanitization in backend/src/services/nlp_processor.py
-
-#### Backend API Endpoints
-- [ ] T061 [US3] Add validation endpoints for schema testing in backend/src/api/endpoints/validation.py
-
-#### Frontend Components
-- [ ] T062 [US3] Add client-side validation feedback in frontend/src/components/ChatInterface.tsx
-
-#### Security & Compliance
-- [ ] T063 [US3] Add audit logging for all data exchanges (FR-010)
-- [ ] T064 [US3] Implement session cleanup after 24 hours of inactivity (FR-018)
+- [ ] T058 [P] [US3] Create comprehensive data validation service in backend/src/services/data_validator.py
+- [ ] T059 [US3] Implement JSON-RPC request/response schema validation
+- [ ] T060 [US3] Add validation to all data exchange points
+- [ ] T061 [US3] Implement error handling for validation failures
+- [ ] T062 [US3] Add structured logging for validation events
 
 **Checkpoint**: All user stories should now be independently functional
 
 ---
 
-[Additional user story phases would continue following the same pattern]
-
----
-
-## Phase N: Polish & Cross-Cutting Concerns
+## Phase 6: Polish & Cross-Cutting Concerns
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T065 [P] Documentation updates in frontend/public/docs/ and backend/docs/
-- [ ] T066 Code cleanup and refactoring across all components
-- [ ] T067 Performance optimization across all stories (3-second response time target)
-- [ ] T067a [P] Add performance tests for all requirements (FR-004, SC-004)
-- [ ] T067b Add security tests for all authentication and data handling components
-- [ ] T067c Implement compliance tests for JSON-RPC protocol adherence
-- [ ] T068 [P] Additional unit tests in backend/tests/unit/ and frontend/tests/unit/
-- [ ] T069 Security hardening and penetration testing checklist
-- [ ] T069a Run JSON-RPC protocol compliance tests with mock Xero server
-- [ ] T069b Validate all JSON-RPC communication follows MCP server protocol specifications
-- [ ] T070 Run quickstart.md validation to ensure setup works end-to-end
+- [ ] T063 [P] Documentation updates in docs/
+- [ ] T064 Code cleanup and refactoring
+- [ ] T065 Performance optimization across all stories
+- [ ] T066 [P] Additional unit tests in backend/tests/unit/ and frontend/tests/unit/
+- [ ] T067 Security hardening (especially for financial data)
+- [ ] T068 Session management improvements to ensure 24-hour inactivity cleanup
+- [X] T069 [P] Frontend animations using Framer Motion in frontend/src/components/AnimatedLoading.tsx
+- [ ] T070 Run quickstart.md validation
+- [ ] T071 Error handling improvements for JSON-RPC timeouts and retries
+- [ ] T072 Add circuit breaker pattern for Xero API calls
+- [ ] T073 Data encryption for sensitive financial data
+- [ ] T074 Implement 30-second timeout for JSON-RPC requests
+- [ ] T075 Add retry mechanism with exponential backoff for authentication failures
 
 ---
 
@@ -222,14 +177,15 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 - **Setup (Phase 1)**: No dependencies - can start immediately
 - **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
 - **User Stories (Phase 3+)**: All depend on Foundational phase completion
-  - User stories can then proceed in priority order (P1 → P2 → P3)
+  - User stories can then proceed in parallel (if staffed)
+  - Or sequentially in priority order (P1 → P2 → P3)
 - **Polish (Final Phase)**: Depends on all desired user stories being complete
 
 ### User Story Dependencies
 
 - **User Story 1 (P1)**: Can start after Foundational (Phase 2) - No dependencies on other stories
-- **User Story 2 (P2)**: Can start after Foundational (Phase 2) - Builds on US1's foundational components
-- **User Story 3 (P3)**: Can start after Foundational (Phase 2) - Works with all existing components
+- **User Story 2 (P2)**: Can start after Foundational (Phase 2) - May integrate with US1 but should be independently testable
+- **User Story 3 (P3)**: Can start after Foundational (Phase 2) - May integrate with US1/US2 but should be independently testable
 
 ### Within Each User Story
 
@@ -243,27 +199,24 @@ description: "Task list for Simple Chatbot with JSON-RPC Integration for Xero Ac
 
 - All Setup tasks marked [P] can run in parallel
 - All Foundational tasks marked [P] can run in parallel (within Phase 2)
-- Once Foundational phase completes, different user stories should be worked on sequentially by priority
+- Once Foundational phase completes, all user stories can start in parallel (if team capacity allows)
 - All tests for a user story marked [P] can run in parallel
 - Models within a story marked [P] can run in parallel
-- Services within a story marked [P] can run in parallel
+- Different user stories can be worked on in parallel by different team members
 
 ---
 
 ## Parallel Example: User Story 1
 
 ```bash
-# Launch all tests for User Story 1 together (TDD approach):
-T019: Contract test for chat endpoint in backend/tests/contract/test_chat.py
-T020: Integration test for simple accounting queries in backend/tests/integration/test_xero_queries.py
-T021: Unit test for JSON-RPC request handling in backend/tests/unit/test_jsonrpc.py
+# Launch all tests for User Story 1 together:
+Task: "Contract test for chat API endpoint in backend/tests/contract/test_chat_api.py"
+Task: "Integration test for chat user journey in backend/tests/integration/test_chat_journey.py"
 
 # Launch all models for User Story 1 together:
-T022: Create UserSession model in backend/src/models/user_session.py
-T023: Create ChatMessage model in backend/src/models/chat_message.py
-T024: Create JSONRPCRequest model in backend/src/models/jsonrpc_request.py
-T025: Create JSONRPCResponse model in backend/src/models/jsonrpc_response.py
-T026: Create XeroData model in backend/src/models/xero_data.py
+Task: "Create UserSession model in backend/src/models/user_session.py"
+Task: "Create XeroData model in backend/src/models/xero_data.py"
+Task: "Create ChatMessage model in backend/src/models/chat_message.py"
 ```
 
 ---
@@ -274,17 +227,28 @@ T026: Create XeroData model in backend/src/models/xero_data.py
 
 1. Complete Phase 1: Setup
 2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
-3. Complete Phase 3: User Story 1 (the core chat functionality)
-4. **STOP and TEST**: Verify the chatbot can perform simple accounting queries via JSON-RPC
+3. Complete Phase 3: User Story 1
+4. **STOP and VALIDATE**: Test User Story 1 independently
 5. Deploy/demo if ready
 
 ### Incremental Delivery
 
-1. Setup + Foundational → Foundation ready
+1. Complete Setup + Foundational → Foundation ready
 2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
 3. Add User Story 2 → Test independently → Deploy/Demo
 4. Add User Story 3 → Test independently → Deploy/Demo
 5. Each story adds value without breaking previous stories
+
+### Parallel Team Strategy
+
+With multiple developers:
+
+1. Team completes Setup + Foundational together
+2. Once Foundational is done:
+   - Developer A: User Story 1
+   - Developer B: User Story 2
+   - Developer C: User Story 3
+3. Stories complete and integrate independently
 
 ---
 
@@ -293,7 +257,7 @@ T026: Create XeroData model in backend/src/models/xero_data.py
 - [P] tasks = different files, no dependencies
 - [Story] label maps task to specific user story for traceability
 - Each user story should be independently completable and testable
-- Verify tests fail before implementing (TDD approach)
+- Verify tests fail before implementing
 - Commit after each task or logical group
 - Stop at any checkpoint to validate story independently
 - Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence

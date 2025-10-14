@@ -1,338 +1,164 @@
-from jsonrpcserver import method, Success, Error
-from jsonrpcserver.async_dispatch import async_dispatch
-from jsonrpcserver.responses import Response, Success, Error as RPCError
-from typing import Dict, Any, Union, Optional
-from datetime import datetime, timedelta
-import logging
-import asyncio
+"""
+JSON-RPC protocol handler for communication with Xero API
+"""
 import json
-from backend.src.models.jsonrpc_request import JSONRPCRequest, JSONRPCStatus
-from backend.src.models.jsonrpc_response import JSONRPCResponse, JSONRPCResponseStatus
-from backend.src.services.xero_integration_service import XeroIntegrationService
-from backend.src.services.jwt_session_manager import jwt_session_manager
+import time
+import uuid
+from typing import Dict, Any, Optional
+from datetime import datetime, timedelta
+from jsonrpcserver import method
+from jsonrpcserver.response import SuccessResponse, ErrorResponse
+from jsonrpcserver.async_dispatcher import dispatch
+
+# Create aliases for the old names to maintain compatibility
+Success = SuccessResponse
+Error = ErrorResponse
+import httpx
+from ..config.settings import settings
+from .data_validator import DataValidator, APIException
+from fastapi import status
 
 
-# Initialize logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# In-memory storage for pending requests (in production, use Redis or DB)
-pending_requests = {}
-
-class JSONRPCHandlerService:
+class JSONRPCHandler:
     """
-    Service for handling JSON-RPC requests specifically for the Xero chatbot
-    Implements FR-013: System MUST handle JSON-RPC error responses and provide user-friendly error messages
-    Implements FR-014: System MUST always fail gracefully with user-friendly messages when JSON-RPC communication fails
+    Handler for JSON-RPC protocol communication with Xero
     """
     
     def __init__(self):
-        self.xero_service = None  # Will be set after authentication
+        self.timeout = settings.jsonrpc_timeout  # 30 seconds as per requirements
+        self.xero_api_base_url = settings.xero_api_base_url
     
-    async def process_request(self, request_data: Dict[str, Any], access_token: str) -> Union[Success, RPCError]:
+    async def send_request(self, method: str, params: Dict[str, Any], access_token: str) -> Dict[str, Any]:
         """
-        Process a JSON-RPC request to Xero with 30-second timeout
-        Implements FR-013, FR-014: Provides user-friendly error handling
-        Implements FR-017: Implements 30-second timeout for JSON-RPC requests
+        Send a JSON-RPC request to Xero API
         """
-        try:
-            # Validate the request format
-            if not self.validate_request_format(request_data):
-                logger.error(f"Invalid JSON-RPC format: {request_data}")
-                return RPCError(-32600, "Invalid Request Format")
-            
-            method = request_data.get('method')
-            params = request_data.get('params', {})
-            request_id = request_data.get('id')
-            
-            if not method:
-                return RPCError(-32601, "Method not found")
-            
-            # Log the incoming request
-            logger.info(f"Processing Xero request: {method} with params: {params}")
-            
-            # Create a JSONRPCRequest object
-            request_obj = JSONRPCRequest(
-                request_id=str(request_id) if request_id else f"req_{hash(str(params))}",
-                method=method,
-                params=params,
-                xero_access_token=access_token
-            )
-            
-            # Store the request for tracking
-            pending_requests[request_obj.request_id] = {
-                "request": request_obj,
-                "created_at": datetime.utcnow(),
-                "status": "processing"
-            }
-            
-            # Process based on method with 30-second timeout
-            try:
-                # FR-017: Implement 30-second timeout for JSON-RPC requests
-                result = await asyncio.wait_for(
-                    self.execute_method(method, params, access_token),
-                    timeout=30.0  # 30 seconds timeout
-                )
-                
-                # Update request status
-                if request_obj.request_id in pending_requests:
-                    pending_requests[request_obj.request_id]["status"] = "completed"
-                    pending_requests[request_obj.request_id]["result"] = result
-                
-                return Success(result)
-            except asyncio.TimeoutError:
-                # FR-017: Handle timeout with user-friendly message
-                logger.error(f"JSON-RPC request timed out after 30 seconds: {method}")
-                return RPCError(-32000, "Request timed out. Please try again.")
-            
-        except Exception as e:
-            logger.error(f"Error processing Xero request: {str(e)}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            user_friendly_error = self._generate_user_friendly_error(str(e))
-            return RPCError(-32603, user_friendly_error)
-    
-    def _generate_user_friendly_error(self, error_message: str) -> str:
-        """
-        Generate a user-friendly error message based on the technical error
-        Implements FR-013 and FR-014: User-friendly error messages
-        """
-        # Map technical errors to user-friendly messages
-        error_mappings = {
-            "timeout": "The request took too long to complete. Please try again.",
-            "unauthorized": "Authentication failed. Please reconnect your Xero account.",
-            "forbidden": "Access denied. You may not have permission for this action.",
-            "not found": "Requested resource was not found.",
-            "conflict": "There was a conflict with your request. Please check your data.",
-            "rate limit": "Too many requests. Please wait a moment and try again.",
-            "network": "Network connection issue. Please check your internet connection.",
-            "validation": "Invalid data provided. Please check your input.",
-            "service unavailable": "Service temporarily unavailable. Please try again later."
+        # Create the JSON-RPC 2.0 request payload
+        request_id = str(uuid.uuid4())
+        payload = {
+            "jsonrpc": "2.0",
+            "method": method,
+            "params": params,
+            "id": request_id
         }
         
-        # Check for specific error patterns
-        error_lower = error_message.lower()
-        for key, message in error_mappings.items():
-            if key in error_lower:
-                return message
+        # Add any required headers for Xero API
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        }
         
-        # Default user-friendly message
-        return "We encountered an unexpected issue. Our team has been notified and we're working to fix it."
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                # Note: This is a simplified implementation
+                # In a real implementation, we would need to determine the correct Xero API endpoint
+                # based on the method being called
+                response = await client.post(
+                    f"{self.xero_api_base_url}/api.xro/2.0/{method}",
+                    json=payload,
+                    headers=headers
+                )
+                
+                # Validate response
+                if response.status_code != 200:
+                    raise APIException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        error_code="XERO_API_ERROR",
+                        detail=f"Xero API error: {response.status_code} - {response.text}"
+                    )
+                
+                # Parse and validate JSON-RPC response
+                response_data = response.json()
+                DataValidator.validate_jsonrpc_response(response_data)
+                
+                return response_data
+                
+        except httpx.TimeoutException:
+            raise APIException(
+                status_code=status.HTTP_408_REQUEST_TIMEOUT,
+                error_code="JSONRPC_TIMEOUT",
+                detail=f"Request to Xero timed out after {self.timeout} seconds"
+            )
+        except Exception as e:
+            raise APIException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                error_code="JSONRPC_ERROR",
+                detail=f"Error during JSON-RPC communication: {str(e)}"
+            )
     
-    def validate_request_format(self, data: Dict[str, Any]) -> bool:
+    async def handle_request(self, request_data: str) -> Dict[str, Any]:
         """
-        Validate that the request conforms to JSON-RPC 2.0 specification
-        """
-        if not isinstance(data, dict):
-            return False
-        
-        # Check protocol version
-        if data.get('jsonrpc') != '2.0':
-            return False
-        
-        # For requests (not notifications), method and id are required
-        if 'id' in data:  # This is a request, not a notification
-            if 'method' not in data:
-                return False
-        else:
-            # This is a notification - only method is required
-            if 'method' not in data:
-                return False
-        
-        # Validate parameter format if present
-        if 'params' in data:
-            params = data['params']
-            if not (isinstance(params, list) or isinstance(params, dict)):
-                return False  # params should be array or object
-        
-        return True
-    
-    async def execute_method(self, method: str, params: Dict[str, Any], access_token: str) -> Any:
-        """
-        Execute the requested method against Xero API
-        """
-        # Initialize Xero service with the access token
-        if not self.xero_service:
-            from backend.src.services.xero_integration_service import XeroConfig
-            xero_config = XeroConfig()
-            self.xero_service = XeroIntegrationService(xero_config)
-        
-        # Set the tokens in the service
-        # Note: In a real implementation, we'd have the expiration time from the token response
-        self.xero_service.set_tokens(access_token, "", 3600)  # 1 hour expiration
-        
-        # Route to the appropriate Xero method
-        if method == "getAccountsPayable":
-            return await self.get_accounts_payable(params, access_token)
-        elif method == "getInvoices":
-            return await self.get_invoices(params, access_token)
-        elif method == "getContacts":
-            return await self.get_contacts(params, access_token)
-        elif method == "createInvoice":
-            return await self.create_invoice(params, access_token)
-        elif method == "getOrganisationInfo":
-            return await self.get_organisation_info(params, access_token)
-        else:
-            # For other methods, try to call them directly on the Xero API
-            return await self.call_xero_api(method, params, access_token)
-    
-    async def get_accounts_payable(self, params: Dict[str, Any], access_token: str) -> Dict[str, Any]:
-        """
-        Get accounts payable information from Xero
-        Implements FR-013 and FR-014: Graceful error handling with user-friendly messages
+        Handle an incoming JSON-RPC request
         """
         try:
-            # This would call the Xero API to get accounts payable
-            # For now, returning a simulated response
-            return {
-                "accounts_payable": {
-                    "total": 15000.00,
-                    "currency": "USD",
-                    "as_of_date": datetime.now().strftime("%Y-%m-%d"),
-                    "details": [
-                        {"contact": "Supplier A", "amount": 5000.00, "due_date": "2023-10-15"},
-                        {"contact": "Supplier B", "amount": 10000.00, "due_date": "2023-10-20"}
-                    ]
-                }
+            # Parse the request
+            parsed_request = json.loads(request_data)
+            
+            # Validate the request
+            DataValidator.validate_jsonrpc_request(parsed_request)
+            
+            # Process the request based on the method
+            method_name = parsed_request.get('method')
+            params = parsed_request.get('params', {})
+            request_id = parsed_request.get('id')
+            
+            # For now, we'll just return a success response
+            # In a real implementation, we would route to appropriate handlers
+            # based on the method name
+            
+            # This is a simplified implementation - in reality, you would want to 
+            # match the method to actual Xero API endpoints
+            result = {
+                "method": method_name,
+                "params": params,
+                "processed": datetime.utcnow().isoformat()
             }
-        except Exception as e:
-            logger.error(f"Error getting accounts payable: {e}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            raise Exception(f"We couldn't retrieve your accounts payable information at this time. Please try again later.")
-    
-    async def get_invoices(self, params: Dict[str, Any], access_token: str) -> Dict[str, Any]:
-        """
-        Get invoices from Xero based on provided parameters
-        Implements FR-013 and FR-014: Graceful error handling with user-friendly messages
-        """
-        try:
-            # This would call the Xero API to get invoices
-            # For now, returning a simulated response
+            
             return {
-                "invoices": [
-                    {
-                        "invoice_id": "inv-001",
-                        "invoice_number": "INV-001",
-                        "contact": "Client A",
-                        "amount": 2500.00,
-                        "status": "AUTHORISED",
-                        "due_date": "2023-10-25"
-                    }
-                ]
+                "jsonrpc": "2.0",
+                "result": result,
+                "id": request_id
             }
-        except Exception as e:
-            logger.error(f"Error getting invoices: {e}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            raise Exception(f"We had trouble retrieving your invoices. Please try again in a moment.")
-    
-    async def get_contacts(self, params: Dict[str, Any], access_token: str) -> Dict[str, Any]:
-        """
-        Get contacts from Xero based on provided parameters
-        Implements FR-013 and FR-014: Graceful error handling with user-friendly messages
-        """
-        try:
-            # This would call the Xero API to get contacts
-            # For now, returning a simulated response
+            
+        except json.JSONDecodeError:
             return {
-                "contacts": [
-                    {
-                        "contact_id": "contact-001",
-                        "name": "Client A",
-                        "email": "clienta@example.com",
-                        "account_number": "CUST-001"
-                    }
-                ]
+                "jsonrpc": "2.0",
+                "error": {"code": -32700, "message": "Parse error"},
+                "id": None
             }
+        except APIException:
+            # Re-raise API exceptions as they are already formatted properly
+            raise
         except Exception as e:
-            logger.error(f"Error getting contacts: {e}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            raise Exception(f"We're having difficulty accessing your contacts. Please try again shortly.")
-    
-    async def create_invoice(self, params: Dict[str, Any], access_token: str) -> Dict[str, Any]:
-        """
-        Create an invoice in Xero
-        Implements FR-013 and FR-014: Graceful error handling with user-friendly messages
-        """
-        try:
-            # This would call the Xero API to create an invoice
-            # For now, returning a simulated response
             return {
-                "invoice_id": f"inv-{hash(str(params))}",
-                "status": "CREATED",
-                "message": "Invoice created successfully"
+                "jsonrpc": "2.0",
+                "error": {"code": -32603, "message": f"Internal error: {str(e)}"},
+                "id": parsed_request.get('id') if 'parsed_request' in locals() else None
             }
-        except Exception as e:
-            logger.error(f"Error creating invoice: {e}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            raise Exception(f"There was a problem creating your invoice. Please check your details and try again.")
     
-    async def get_organisation_info(self, params: Dict[str, Any], access_token: str) -> Dict[str, Any]:
+    def create_error_response(self, code: int, message: str, request_id: Optional[str]) -> Dict[str, Any]:
         """
-        Get organisation information from Xero
-        Implements FR-013 and FR-014: Graceful error handling with user-friendly messages
+        Create a standard JSON-RPC error response
         """
-        try:
-            # This would call the Xero API to get organisation info
-            # For now, returning a simulated response
-            return {
-                "organisation": {
-                    "id": "org-001",
-                    "name": "Test Organisation",
-                    "legal_name": "Test Organisation Ltd",
-                    "version": "2.0",
-                    "country_code": "US",
-                    "base_currency": "USD"
-                }
-            }
-        except Exception as e:
-            logger.error(f"Error getting organisation info: {e}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            raise Exception(f"We couldn't fetch your organisation information right now. Please try again later.")
+        return {
+            "jsonrpc": "2.0",
+            "error": {
+                "code": code,
+                "message": message
+            },
+            "id": request_id
+        }
     
-    async def call_xero_api(self, method: str, params: Dict[str, Any], access_token: str) -> Any:
+    def create_success_response(self, result: Any, request_id: str) -> Dict[str, Any]:
         """
-        Generic method to call Xero API methods
-        Implements FR-013 and FR-014: Graceful error handling with user-friendly messages
+        Create a standard JSON-RPC success response
         """
-        # Placeholder for calling arbitrary Xero API methods
-        # In a real implementation, we would map the method name to the appropriate Xero API call
-        logger.warning(f"Calling generic Xero API method: {method}")
-        try:
-            return {
-                "method_called": method,
-                "params_received": params,
-                "status": "simulated_response"
-            }
-        except Exception as e:
-            logger.error(f"Error calling Xero API method {method}: {e}")
-            # FR-013 and FR-014: Provide user-friendly error messages
-            raise Exception(f"Unable to process your request at this time. Please try again later.")
-    
-    def get_request_status(self, request_id: str) -> Optional[Dict[str, Any]]:
-        """
-        Get the status of a pending request
-        """
-        if request_id in pending_requests:
-            return pending_requests[request_id]
-        return None
-    
-    def cleanup_expired_requests(self, max_age_minutes: int = 60):
-        """
-        Clean up requests older than max_age_minutes
-        """
-        current_time = datetime.utcnow()
-        expired_requests = []
-        
-        for req_id, req_data in pending_requests.items():
-            if 'created_at' in req_data:
-                age = current_time - req_data['created_at']
-                if age.total_seconds() > (max_age_minutes * 60):
-                    expired_requests.append(req_id)
-        
-        for req_id in expired_requests:
-            del pending_requests[req_id]
-        
-        return len(expired_requests)
+        return {
+            "jsonrpc": "2.0",
+            "result": result,
+            "id": request_id
+        }
 
 
-# Global instance of the JSON-RPC Handler Service
-jsonrpc_handler_service = JSONRPCHandlerService()
+# Global instance of the handler
+jsonrpc_handler = JSONRPCHandler()

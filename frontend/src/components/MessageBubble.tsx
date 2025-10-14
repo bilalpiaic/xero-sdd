@@ -1,3 +1,6 @@
+/**
+ * Message bubble component for displaying chat messages
+ */
 import React from 'react';
 import { motion } from 'framer-motion';
 
@@ -8,33 +11,36 @@ interface MessageBubbleProps {
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({ content, sender, timestamp }) => {
-  // Format timestamp
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-
+  const isUser = sender === 'user';
+  
+  // Format timestamp as HH:MM
+  const formattedTime = timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  
   return (
-    <div className={`flex mb-4 ${sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className={`max-w-xs md:max-w-md lg:max-w-lg xl:max-w-xl rounded-lg px-4 py-2 ${
-          sender === 'user'
-            ? 'bg-blue-600 text-white rounded-br-none'
-            : 'bg-gray-200 text-gray-800 rounded-bl-none'
+    <motion.div
+      className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <div
+        className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+          isUser 
+            ? 'bg-blue-600 text-white rounded-tr-none' 
+            : 'bg-gray-200 text-gray-800 rounded-tl-none'
         }`}
       >
-        <div className="whitespace-pre-wrap">{content}</div>
-        <div
-          className={`text-xs mt-1 ${
-            sender === 'user' ? 'text-blue-200' : 'text-gray-500'
-          }`}
-        >
-          {formatTime(timestamp)}
+        <div className="whitespace-pre-wrap break-words">
+          {content}
         </div>
-      </motion.div>
-    </div>
+        <div 
+          className={`text-xs mt-1 ${isUser ? 'text-blue-200' : 'text-gray-500'} text-right`}
+        >
+          {formattedTime}
+        </div>
+      </div>
+    </motion.div>
   );
 };
 

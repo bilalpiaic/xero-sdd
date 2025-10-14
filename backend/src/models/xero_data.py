@@ -1,45 +1,27 @@
+"""
+Data model for XeroData entity
+"""
+from sqlalchemy import Column, String, DateTime, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.sql import func
+from ..config.database import Base
 from datetime import datetime
-from typing import Dict, Optional, Any
-from enum import Enum
+import uuid
 
 
-class XeroDataType(str, Enum):
-    CONTACT = "contact"
-    INVOICE = "invoice"
-    TRANSACTION = "transaction"
-    REPORT = "report"
-    ACCOUNT = "account"
+class XeroData(Base):
+    """
+    Represents data retrieved from Xero API (contacts, invoices, transactions, reports, accounts).
+    """
+    __tablename__ = "xero_data"
 
-
-class XeroData:
-    def __init__(
-        self,
-        data_id: str,
-        data_type: XeroDataType,
-        xero_id: str,
-        raw_data: Dict[str, Any],
-        normalized_data: Dict[str, Any],
-        owner_user_id: str,
-        last_synced_at: Optional[datetime] = None
-    ):
-        self.data_id = data_id
-        self.data_type = data_type
-        self.xero_id = xero_id
-        self.raw_data = raw_data
-        self.normalized_data = normalized_data
-        self.owner_user_id = owner_user_id
-        self.last_synced_at = last_synced_at or datetime.now()
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "data_id": self.data_id,
-            "data_type": self.data_type.value,
-            "xero_id": self.xero_id,
-            "raw_data": self.raw_data,
-            "normalized_data": self.normalized_data,
-            "owner_user_id": self.owner_user_id,
-            "last_synced_at": self.last_synced_at.isoformat() if self.last_synced_at else None
-        }
-
-    def update_sync_status(self):
-        self.last_synced_at = datetime.now()
+    data_id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
+    data_type = Column(String, nullable=False, index=True)  # contact, invoice, transaction, report, account
+    xero_id = Column(String, nullable=False, index=True)  # The ID of the data in Xero API
+    raw_data = Column(JSONB, nullable=False)  # The raw data from Xero API
+    normalized_data = Column(JSONB, nullable=False)  # Normalized representation of Xero data
+    last_synced_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    owner_user_id = Column(String, nullable=False, index=True)  # Reference to the user who owns this data
+    
+    def __repr__(self):
+        return f"<XeroData(data_id='{self.data_id}', data_type='{self.data_type}', xero_id='{self.xero_id}')>"

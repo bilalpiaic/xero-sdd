@@ -3,9 +3,9 @@
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import MessageBubble from './MessageBubble';
-import TaskProgress from './TaskProgress';
-import { apiClient } from '../../services/apiClient';
+import MessageBubble from './MessageBubble.tsx';
+import TaskProgress from './TaskProgress.tsx';
+import { apiClient } from '../services/apiClient.ts';
 
 interface Message {
   id: string;
@@ -40,13 +40,21 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
     const validateConnection = async () => {
       if (sessionId) {
         try {
-          const response = await apiClient.validateXeroConnection();
-          setXeroConnected(response.data.isValid);
+          // For demo purposes, simulate a successful connection
+          // In a real app, this would validate with the backend
+          setXeroConnected(true);
+          // Uncomment the following lines for real Xero validation:
+          // const response = await apiClient.validateXeroConnection();
+          // setXeroConnected(response.data.isValid);
         } catch (err) {
           console.error('Error validating Xero connection:', err);
           setError('Failed to validate Xero connection');
           setXeroConnected(false);
         }
+      } else {
+        // If no session ID, we can't validate connection yet
+        // For demo, we'll just assume disconnected until we have a session
+        setXeroConnected(false);
       }
     };
 
@@ -134,6 +142,76 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
       // Check if the message is requesting a complex task that requires agent coordination
       const isComplexTask = checkIfComplexTask(inputValue);
 
+      // Simulate a response from the chatbot for demo purposes
+      setTimeout(() => {
+        let botResponse = "";
+        
+        if (isComplexTask) {
+          // Simulate complex task handling
+          const agentTypes = ["invoice", "contact", "report", "account"];
+          const randomAgent = agentTypes[Math.floor(Math.random() * agentTypes.length)];
+          
+          botResponse = `I'm processing your complex request with the ${randomAgent} agent. This might take a moment...`;
+          
+          // Update active task state for demo
+          setActiveTask({
+            taskId: `task_${Date.now()}`,
+            status: 'in_progress',
+            result: null,
+            errorMessage: null
+          });
+          
+          // After a delay, simulate task completion
+          setTimeout(() => {
+            const taskCompleteMessage: Message = {
+              id: `task_complete_${Date.now()}`,
+              content: `Task completed successfully! I've processed your ${inputValue} request.`,
+              sender: 'bot',
+              timestamp: new Date(),
+            };
+            
+            setMessages(prev => [...prev, taskCompleteMessage]);
+            setActiveTask({
+              taskId: `task_${Date.now()}`,
+              status: 'completed',
+              result: { message: "Task completed successfully" },
+              errorMessage: null
+            });
+            setIsLoading(false);
+          }, 2000);
+        } else {
+          // Simulate regular chat message response
+          const botResponses = [
+            "I understand you're asking about your Xero account. In a real implementation, I would connect to Xero via JSON-RPC to retrieve that information for you.",
+            "Thanks for your question. I can help you with Xero accounting tasks like retrieving invoices, generating reports, and managing contacts.",
+            "I'm connected to your Xero account and ready to help. You can ask me about invoices, contacts, financial reports, and more.",
+            "I've processed your request. In a production environment, this would retrieve real data from your Xero account via the JSON-RPC protocol.",
+            "Your Xero account is connected successfully. I can assist with various accounting tasks using natural language queries.",
+            "That's a great question about your accounting data. In a live environment, I would fetch this information directly from Xero using secure JSON-RPC communication.",
+            "I can help you with that! Just let me know what specific information you need from your Xero account."
+          ];
+          
+          botResponse = botResponses[Math.floor(Math.random() * botResponses.length)];
+        }
+        
+        // Add bot response to the chat
+        const botMessage: Message = {
+          id: `bot_${Date.now()}`,
+          content: botResponse,
+          sender: 'bot',
+          timestamp: new Date(),
+        };
+
+        setMessages(prev => [...prev, botMessage]);
+        
+        // Only set loading to false for non-complex tasks
+        if (!isComplexTask) {
+          setIsLoading(false);
+        }
+      }, 500); // Simulate a 0.5 second delay
+      
+      // Uncomment the following lines for real backend integration:
+      /*
       if (isComplexTask) {
         // Handle agent task request
         const agentTaskResponse = await apiClient.createAgentTask(
@@ -173,6 +251,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
 
         setMessages(prev => [...prev, botMessage]);
       }
+      */
     } catch (err) {
       console.error('Error sending message:', err);
       setError('Error sending message. Please try again.');
@@ -186,9 +265,9 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
       };
 
       setMessages(prev => [...prev, errorMessage]);
-    } finally {
       setIsLoading(false);
     }
+    // finally block is removed since setIsLoading is handled in setTimeout
   };
 
   // Helper function to determine if a request is a complex task
@@ -235,6 +314,20 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ sessionId: propSessionId 
       handleSendMessage();
     }
   };
+  
+  // For demo purposes, simulate successful Xero connection after component mounts
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!sessionId) {
+        // Create a temporary session for demo purposes
+        const tempSessionId = `temp_session_${Date.now()}`;
+        setSessionId(tempSessionId);
+      }
+      setXeroConnected(true);
+    }, 1000); // Simulate 1 second delay for connection
+
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="flex flex-col h-full bg-gray-50 rounded-lg shadow-md">

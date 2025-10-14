@@ -4,7 +4,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ChatInterface from '../../../src/components/ChatInterface';
-import { apiClient } from '../../../src/services/apiClient';
+import { apiClient } from '../../src/services/apiClient.ts';
 
 // Mock the API client
 vi.mock('../../../src/services/apiClient', () => ({

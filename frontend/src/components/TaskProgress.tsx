@@ -1,5 +1,5 @@
 /**
- * Component to display progress for complex tasks
+ * Task progress component for displaying complex task status
  */
 import React from 'react';
 import { motion } from 'framer-motion';

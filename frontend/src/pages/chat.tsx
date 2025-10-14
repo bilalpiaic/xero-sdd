@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
-import ChatInterface from '../components/ChatInterface';
+import ChatInterface from '../components/ChatInterface.tsx';
 import { motion } from 'framer-motion';
 
 const ChatPage: React.FC = () => {
